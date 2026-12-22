@@ -11,6 +11,13 @@
       "unite": "€",
       "hypothese": "",
       "manque": ""
+    },
+    "proof": {
+      "row": {
+        "prix_moyen": 678862.1918266527
+      },
+      "unit": "€",
+      "refused": true
     }
   },
   {
@@ -25,6 +32,13 @@
       "unite": "ventes",
       "hypothese": "",
       "manque": ""
+    },
+    "proof": {
+      "row": {
+        "nb_ventes": 31755
+      },
+      "unit": "ventes",
+      "refused": true
     }
   },
   {
@@ -39,6 +53,13 @@
       "unite": "personnes",
       "hypothese": "",
       "manque": ""
+    },
+    "proof": {
+      "row": {
+        "total": 2387
+      },
+      "unit": "personnes",
+      "refused": true
     }
   },
   {
@@ -53,6 +74,14 @@
       "unite": "€/m²",
       "hypothese": "",
       "manque": ""
+    },
+    "proof": {
+      "row": {
+        "ville": "Paris",
+        "prix_m2": 10260.681818181818
+      },
+      "unit": "€/m²",
+      "refused": true
     }
   },
   {
@@ -67,6 +96,13 @@
       "unite": "ans",
       "hypothese": "",
       "manque": ""
+    },
+    "proof": {
+      "row": {
+        "age_moyen": 59.440366972477065
+      },
+      "unit": "ans",
+      "refused": false
     }
   },
   {
@@ -81,7 +117,8 @@
       "unite": "",
       "hypothese": "",
       "manque": "données sur les loyers"
-    }
+    },
+    "proof": null
   },
   {
     "question": "What is the average price of a flat in Lyon in 2025?",
@@ -95,6 +132,13 @@
       "unite": "€",
       "hypothese": "",
       "manque": ""
+    },
+    "proof": {
+      "row": {
+        "prix_moyen": 678862.1918266527
+      },
+      "unit": "€",
+      "refused": true
     }
   },
   {
@@ -109,6 +153,13 @@
       "unite": "sales",
       "hypothese": "",
       "manque": ""
+    },
+    "proof": {
+      "row": {
+        "total": 31755
+      },
+      "unit": "sales",
+      "refused": true
     }
   },
   {
@@ -123,6 +174,14 @@
       "unite": "sales",
       "hypothese": "",
       "manque": ""
+    },
+    "proof": {
+      "row": {
+        "ville": "Bordeaux",
+        "nb_ventes": 14515
+      },
+      "unit": "sales",
+      "refused": true
     }
   },
   {
@@ -137,6 +196,13 @@
       "unite": "years",
       "hypothese": "",
       "manque": ""
+    },
+    "proof": {
+      "row": {
+        "age_moyen": 59.440366972477065
+      },
+      "unit": "years",
+      "refused": false
     }
   },
   {
@@ -151,7 +217,8 @@
       "unite": "€/month",
       "hypothese": "",
       "manque": "rental price data"
-    }
+    },
+    "proof": null
   },
   {
     "question": "How many people were killed on departmental roads (route départementale) in 2025?",
@@ -165,6 +232,13 @@
       "unite": "people",
       "hypothese": "",
       "manque": ""
+    },
+    "proof": {
+      "row": {
+        "morts": 2387
+      },
+      "unit": "people",
+      "refused": true
     }
   }
 ]

@@ -49,6 +49,34 @@ describe("the repair, on the queries of the model", () => {
   });
 });
 
+describe("the numbers of the model alone, as printed on the page", () => {
+  type Proof = { row: Record<string, unknown>; unit: string; refused: boolean } | null;
+  const { sheet } = JSON.parse(readFileSync("src/data/eval.json", "utf8")) as { sheet: { id: string; wrong: boolean; seen: boolean; proof: Proof }[] };
+  const again = async (sql: string, question: string, d: { unite: string }): Promise<Proof> => {
+    const r = await examine(e, sql, question, d);
+    return { row: bare([r.askedRows[0]])[0], unit: d.unite, refused: r.repaired !== null || r.withheld !== null };
+  };
+  const near = (p: Proof) => p && { ...p, row: Object.fromEntries(Object.entries(p.row).map(([k, v]) => [k, typeof v === "number" ? Number(v.toPrecision(10)) : v])) };
+  it("the sheet is what the engine gives now", async () => {
+    for (const x of sheet.filter((x) => x.proof)) {
+      const d = read(answers.get(x.id)!);
+      expect([x.id, near(await again(d.sql, of(x.id).question, d))]).toEqual([x.id, near(x.proof)]);
+    }
+  });
+  it("so are the numbers of the list of questions", async () => {
+    const stored = JSON.parse(readFileSync("src/data/stored.json", "utf8")) as { question: string; draft: { possible: boolean; sql: string; unite: string }; proof: Proof }[];
+    for (const s of stored) expect([s.question, near(s.proof)]).toEqual([s.question, s.draft.possible ? near(await again(s.draft.sql, s.question, s.draft)) : null]);
+  });
+  it("the sheet adds up to the table", () => {
+    const refused = sheet.filter((x) => x.proof?.refused).length;
+    const unseen = sheet.filter((x) => x.wrong && !x.seen).length;
+    const errors = sheet.filter((x) => !x.proof).length;
+    expect({ all: sheet.length, right: sheet.filter((x) => !x.wrong).length, refused, unseen, errors }).toEqual({ all: 34, right: 14, refused: 17, unseen: 2, errors: 1 });
+    // A refused number was always wrong here: the red never marks a right one
+    expect(sheet.filter((x) => x.proof?.refused && !x.wrong)).toEqual([]);
+  });
+});
+
 describe("the question wrongly refused on the live page", () => {
   it("is answered with the query that the model writes now, and stays out of the 40", async () => {
     const sql = "SELECT COUNT(*) AS nb_accidents FROM caracteristiques WHERE code_departement = '59' AND date_accident BETWEEN '2025-01-01' AND '2025-12-31' AND num_acc IN (SELECT num_acc FROM usagers WHERE gravite = 'Tué')";

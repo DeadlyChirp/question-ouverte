@@ -73,7 +73,7 @@ test("a stored question is computed live, repaired and explained without the mod
   test.skip(french.length < 3, "no stored answers yet");
   await page.getByRole("button", { name: french[0].question }).click();
   await expect(answer(page).locator(".big")).toBeVisible();
-  await expect(answer(page).locator(".before s")).toBeVisible();
+  await expect(answer(page).locator(".before .misprint")).toBeVisible();
   await expect(answer(page).locator(".checks li.repaired").first()).toBeVisible();
   await expect(answer(page).locator(".diff ins").first()).toBeVisible();
   await page.getByRole("button", { name: french[2].question }).click();

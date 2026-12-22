@@ -19,7 +19,11 @@ const engine = await openPublished();
 const truth = new Map<string, Row[]>();
 for (const q of questions) if (q.reference) truth.set(q.id, await engine.run(q.reference));
 
-interface Score { id: string; kind: string; alone: boolean; checked: boolean; refused: boolean; stopped: boolean; warned: boolean; withheld: string | null; shown: unknown; note: string }
+/** What the model alone gives: the first line of its own result, and whether a check refused it. */
+interface Proof { row: Row; unit: string; refused: boolean }
+const proofOf = (r: Awaited<ReturnType<typeof examine>>, d: Draft): Proof => ({ row: Object.fromEntries(Object.entries(r.askedRows[0] ?? {}).filter(([k]) => k !== "_n")), unit: d.unite, refused: r.repaired !== null || r.withheld !== null });
+
+interface Score { proof: Proof | null; id: string; kind: string; alone: boolean; checked: boolean; refused: boolean; stopped: boolean; warned: boolean; withheld: string | null; shown: unknown; note: string }
 
 async function score(file: string): Promise<Score[]> {
   const raw = new Map(lines<Raw>(file).map((r) => [r.id, r]));
@@ -27,7 +31,7 @@ async function score(file: string): Promise<Score[]> {
   for (const q of questions) {
     const r = raw.get(q.id);
     if (!r) continue;
-    const s: Score = { id: q.id, kind: q.kind, alone: false, checked: false, refused: false, stopped: false, warned: false, withheld: null, shown: null, note: "" };
+    const s: Score = { proof: null, id: q.id, kind: q.kind, alone: false, checked: false, refused: false, stopped: false, warned: false, withheld: null, shown: null, note: "" };
     out.push(s);
     let d: Draft;
     try {
@@ -52,6 +56,7 @@ async function score(file: string): Promise<Score[]> {
     try {
       const report = await examine(engine, d.sql, q.question, d);
       s.withheld = report.withheld?.id ?? null;
+      s.proof = proofOf(report, d);
       const rows = report.rows.map((x) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== "_n")));
       // A withheld result is not an answer, even when the figure behind it is right.
       if (q.reference) s.checked = !s.withheld && sameResult(truth.get(q.id)!, rows, percent);
@@ -114,6 +119,8 @@ if (main && process.argv.includes("--write")) {
     // Asked with the first prompt, like the run it is compared with.
     warned: warned?.length ? { ...sum(warned), same: sum(before.filter((x) => x.kind === "piege")) } : null,
     before: sum(before),
+    // The proof sheet: one number per question that has an answer, in the order of the file.
+    sheet: answerable.map((x) => ({ id: x.id, question: questions.find((q) => q.id === x.id)!.question, wrong: !x.alone, seen: x.checked || x.stopped, proof: x.proof })),
     // Wrongly refused on the live page. Not one of the 40 questions, and not counted anywhere.
     outside: { question: outside.question, right: Object.values((await engine.run(outside.reference))[0])[0] },
   }, null, 2) + "\n");
@@ -132,14 +139,16 @@ if (main && process.argv.includes("--write")) {
     if (!r) continue;
     const draft = read(r.text);
     const reference = questions.find((x) => x.id === q.id.replace(/^en-/, ""))!;
+    let proof: Proof | null = null;
     let good = !draft.possible && reference.kind === "impossible";
     if (draft.possible && reference.reference) {
       const report = await examine(engine, draft.sql, q.question, draft);
+      proof = proofOf(report, draft);
       const rows = report.rows.map((x) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== "_n")));
       good = !report.withheld && sameResult(truth.get(reference.id)!, rows);
       if (!good) console.log("not offered:", q.id, "gives", JSON.stringify(rows.slice(0, 2)), "expected", JSON.stringify(truth.get(reference.id)!.slice(0, 2)));
     }
-    if (good) stored.push({ question: q.question, lang: q.lang, model: MODEL, date: r.date, draft });
+    if (good) stored.push({ question: q.question, lang: q.lang, model: MODEL, date: r.date, draft, proof });
   }
   writeFileSync("src/data/stored.json", JSON.stringify(stored, null, 2) + "\n");
   console.log("written", stored.length, "stored answers");

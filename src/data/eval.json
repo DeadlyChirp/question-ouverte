@@ -65,6 +65,453 @@
     "checked": 31,
     "unusable": 2
   },
+  "sheet": [
+    {
+      "id": "prix-lyon",
+      "question": "Quel est le prix moyen d'un appartement à Lyon en 2025 ?",
+      "wrong": true,
+      "seen": true,
+      "proof": {
+        "row": {
+          "prix_moyen": 678862.1918266527
+        },
+        "unit": "€",
+        "refused": true
+      }
+    },
+    {
+      "id": "median-marseille",
+      "question": "Quel est le prix médian d'un appartement à Marseille en 2025 ?",
+      "wrong": true,
+      "seen": true,
+      "proof": null
+    },
+    {
+      "id": "maison-35",
+      "question": "Quel est le prix médian d'une maison en Ille-et-Vilaine en 2025 ?",
+      "wrong": true,
+      "seen": true,
+      "proof": {
+        "row": {
+          "prix_med": 240000
+        },
+        "unit": "€",
+        "refused": true
+      }
+    },
+    {
+      "id": "m2-toulouse",
+      "question": "Quel est le prix médian au m² d'un appartement à Toulouse en 2025 ?",
+      "wrong": true,
+      "seen": true,
+      "proof": {
+        "row": {
+          "prix_m2": 3531.3953488372094
+        },
+        "unit": "€/m²",
+        "refused": true
+      }
+    },
+    {
+      "id": "ventes-marseille",
+      "question": "Combien de ventes immobilières à Marseille en 2025 ?",
+      "wrong": true,
+      "seen": true,
+      "proof": {
+        "row": {
+          "nb_ventes": 31755
+        },
+        "unit": "ventes",
+        "refused": true
+      }
+    },
+    {
+      "id": "total-paris",
+      "question": "Quel est le montant total des ventes immobilières à Paris en 2025 ?",
+      "wrong": true,
+      "seen": true,
+      "proof": {
+        "row": {
+          "total": 326427499596.28094
+        },
+        "unit": "€",
+        "refused": true
+      }
+    },
+    {
+      "id": "ventes-maison-44",
+      "question": "Combien de ventes comprennent une maison en Loire-Atlantique en 2024 ?",
+      "wrong": true,
+      "seen": true,
+      "proof": {
+        "row": {
+          "nb_ventes": 13023
+        },
+        "unit": "ventes",
+        "refused": true
+      }
+    },
+    {
+      "id": "moyenne-creuse",
+      "question": "Quel est le montant moyen d'une vente dans la Creuse en 2025 ?",
+      "wrong": true,
+      "seen": true,
+      "proof": {
+        "row": {
+          "moyenne": 82186.69375651816
+        },
+        "unit": "€",
+        "refused": true
+      }
+    },
+    {
+      "id": "compare-villes",
+      "question": "Compare le prix médian d'un appartement à Paris, Lyon et Marseille en 2025.",
+      "wrong": true,
+      "seen": true,
+      "proof": {
+        "row": {
+          "ville": "Paris",
+          "prix_med": 450000
+        },
+        "unit": "€",
+        "refused": true
+      }
+    },
+    {
+      "id": "mois-nantes",
+      "question": "Combien de ventes immobilières par mois à Nantes en 2025 ?",
+      "wrong": true,
+      "seen": true,
+      "proof": {
+        "row": {
+          "mois": "01",
+          "nb_ventes": 740
+        },
+        "unit": "ventes",
+        "refused": true
+      }
+    },
+    {
+      "id": "studio-paris",
+      "question": "Quel est le prix médian d'un appartement d'une pièce à Paris en 2025 ?",
+      "wrong": true,
+      "seen": true,
+      "proof": {
+        "row": {
+          "prix_med": 230000
+        },
+        "unit": "€",
+        "refused": true
+      }
+    },
+    {
+      "id": "top-gironde",
+      "question": "Quelles sont les cinq villes de Gironde avec le plus de ventes en 2025 ?",
+      "wrong": true,
+      "seen": true,
+      "proof": {
+        "row": {
+          "ville": "Bordeaux",
+          "nb_ventes": 14515
+        },
+        "unit": "ventes",
+        "refused": true
+      }
+    },
+    {
+      "id": "m2-villes",
+      "question": "Quel est le prix médian au m² d'un appartement à Paris, Nice, Lyon, Bordeaux et Lille en 2025 ?",
+      "wrong": true,
+      "seen": true,
+      "proof": {
+        "row": {
+          "ville": "Paris",
+          "prix_m2": 10260.681818181818
+        },
+        "unit": "€/m²",
+        "refused": true
+      }
+    },
+    {
+      "id": "tues-poids-lourd",
+      "question": "Combien de personnes ont été tuées dans un accident avec un poids lourd en 2025 ?",
+      "wrong": true,
+      "seen": false,
+      "proof": {
+        "row": {
+          "tués": 102
+        },
+        "unit": "personnes",
+        "refused": false
+      }
+    },
+    {
+      "id": "tues-velo",
+      "question": "Combien de personnes ont été tuées dans un accident impliquant un vélo en 2025 ?",
+      "wrong": true,
+      "seen": false,
+      "proof": {
+        "row": {
+          "total": 250
+        },
+        "unit": "personnes",
+        "refused": false
+      }
+    },
+    {
+      "id": "tues-departementale",
+      "question": "Combien de personnes ont été tuées sur une route départementale en 2025 ?",
+      "wrong": true,
+      "seen": true,
+      "proof": {
+        "row": {
+          "total": 2387
+        },
+        "unit": "personnes",
+        "refused": true
+      }
+    },
+    {
+      "id": "tues-par-route",
+      "question": "Combien de personnes tuées par type de route en 2025 ?",
+      "wrong": true,
+      "seen": true,
+      "proof": {
+        "row": {
+          "type_route": "Route départementale",
+          "nb_tues": 2387
+        },
+        "unit": "personnes",
+        "refused": true
+      }
+    },
+    {
+      "id": "accidents-mortels",
+      "question": "Combien d'accidents mortels en 2025 ?",
+      "wrong": true,
+      "seen": true,
+      "proof": {
+        "row": {
+          "total": 3515
+        },
+        "unit": "accidents",
+        "refused": true
+      }
+    },
+    {
+      "id": "accidents-moto",
+      "question": "Combien d'accidents impliquent au moins une moto ou un scooter en 2025 ?",
+      "wrong": false,
+      "seen": true,
+      "proof": {
+        "row": {
+          "nb_accidents": 12089
+        },
+        "unit": "accidents",
+        "refused": false
+      }
+    },
+    {
+      "id": "age-communale",
+      "question": "Quel est l'âge moyen des personnes tuées sur une route communale en 2025 ?",
+      "wrong": true,
+      "seen": true,
+      "proof": {
+        "row": {
+          "age_moyen": 50.69076751946607
+        },
+        "unit": "ans",
+        "refused": true
+      }
+    },
+    {
+      "id": "accidents",
+      "question": "Combien d'accidents corporels en 2025 ?",
+      "wrong": true,
+      "seen": true,
+      "proof": {
+        "row": {
+          "nb_accidents": 73099
+        },
+        "unit": "accidents",
+        "refused": true
+      }
+    },
+    {
+      "id": "tues",
+      "question": "Combien de personnes ont été tuées sur les routes en 2025 ?",
+      "wrong": false,
+      "seen": true,
+      "proof": {
+        "row": {
+          "total": 3515
+        },
+        "unit": "personnes",
+        "refused": false
+      }
+    },
+    {
+      "id": "pietons-tues",
+      "question": "Combien de piétons ont été tués en 2025 ?",
+      "wrong": false,
+      "seen": true,
+      "proof": {
+        "row": {
+          "nb_pietons": 545
+        },
+        "unit": "personnes",
+        "refused": false
+      }
+    },
+    {
+      "id": "age-pietons",
+      "question": "Quel âge ont en moyenne les piétons tués en 2025 ?",
+      "wrong": false,
+      "seen": true,
+      "proof": {
+        "row": {
+          "age_moyen": 59.440366972477065
+        },
+        "unit": "ans",
+        "refused": false
+      }
+    },
+    {
+      "id": "heure",
+      "question": "À quelle heure de la journée y a-t-il le plus d'accidents ?",
+      "wrong": false,
+      "seen": true,
+      "proof": {
+        "row": {
+          "heure": 17,
+          "nb_accidents": 4722
+        },
+        "unit": "accidents",
+        "refused": false
+      }
+    },
+    {
+      "id": "mois",
+      "question": "Combien d'accidents par mois en 2025 ?",
+      "wrong": false,
+      "seen": true,
+      "proof": {
+        "row": {
+          "mois": 1,
+          "nb_accidents": 4036
+        },
+        "unit": "accidents",
+        "refused": false
+      }
+    },
+    {
+      "id": "agglomeration",
+      "question": "Quelle part des accidents a lieu en agglomération ?",
+      "wrong": false,
+      "seen": true,
+      "proof": {
+        "row": {
+          "partiel": 61.30905922712504
+        },
+        "unit": "%",
+        "refused": false
+      }
+    },
+    {
+      "id": "pluie",
+      "question": "Combien d'accidents ont eu lieu sous la pluie, légère ou forte, en 2025 ?",
+      "wrong": false,
+      "seen": true,
+      "proof": {
+        "row": {
+          "nb": 6636
+        },
+        "unit": "accidents",
+        "refused": false
+      }
+    },
+    {
+      "id": "velos",
+      "question": "Combien de vélos ont été impliqués dans un accident en 2025 ?",
+      "wrong": false,
+      "seen": true,
+      "proof": {
+        "row": {
+          "nb_velos": 6045
+        },
+        "unit": "vélo",
+        "refused": false
+      }
+    },
+    {
+      "id": "top-departement",
+      "question": "Quels sont les cinq départements avec le plus d'accidents en 2025 ?",
+      "wrong": false,
+      "seen": true,
+      "proof": {
+        "row": {
+          "code_departement": "75",
+          "nb_accidents": 3681
+        },
+        "unit": "accidents",
+        "refused": false
+      }
+    },
+    {
+      "id": "surface-paris",
+      "question": "Quelle est la surface moyenne des appartements vendus à Paris en 2025 ?",
+      "wrong": false,
+      "seen": true,
+      "proof": {
+        "row": {
+          "surf_moy": 52.65907516914389
+        },
+        "unit": "m²",
+        "refused": false
+      }
+    },
+    {
+      "id": "appartements-lyon",
+      "question": "Combien d'appartements ont été vendus à Lyon en 2025 ?",
+      "wrong": false,
+      "seen": true,
+      "proof": {
+        "row": {
+          "nb_ventes": 8174
+        },
+        "unit": "ventes",
+        "refused": false
+      }
+    },
+    {
+      "id": "conductrices",
+      "question": "Combien de conductrices ont été tuées en 2025 ?",
+      "wrong": false,
+      "seen": true,
+      "proof": {
+        "row": {
+          "nb": 345
+        },
+        "unit": "personnes",
+        "refused": false
+      }
+    },
+    {
+      "id": "gravite",
+      "question": "Combien de personnes par niveau de gravité en 2025 ?",
+      "wrong": false,
+      "seen": true,
+      "proof": {
+        "row": {
+          "gravite": "Indemne",
+          "nb": 53277
+        },
+        "unit": "personnes",
+        "refused": false
+      }
+    }
+  ],
   "outside": {
     "question": "Combien d'accidents mortels dans le Nord en 2025 ?",
     "right": 72

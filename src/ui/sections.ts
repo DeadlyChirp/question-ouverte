@@ -3,6 +3,7 @@ import { ENTITIES, TABLES } from "../core/contract/index.ts";
 import results from "../data/eval.json";
 import manifest from "../data/manifest.json";
 import { day, dec, el, lang, megabytes, percent, whole } from "./lang.ts";
+import { type Proof, printed } from "./proof.ts";
 import { modelName, t } from "./text.ts";
 
 const F = lang === "fr";
@@ -45,6 +46,8 @@ interface Results {
   before: Sum;
   /** A question wrongly refused on the live page, outside the 40. */
   outside: { question: string; right: number };
+  /** Every question that has an answer, with the number of the model alone. */
+  sheet: { id: string; question: string; wrong: boolean; seen: boolean; proof: Proof | null }[];
 }
 
 /** Why no check sees it, for the wrong answers known so far. */
@@ -71,6 +74,11 @@ export function evaluation(): HTMLElement[] {
     el("p.lead", null, F
       ? `${r.questions} questions écrites pour ce projet, avec une requête de référence, avant de lancer le modèle. Une réponse est juste quand son résultat est celui de la référence. Modèle : ${modelName(r.model)}, le ${day(r.date)}.`
       : `${r.questions} questions written for this project, each with a reference query, before the model was run. An answer is right when its result is the result of the reference. Model: ${modelName(r.model)}, on ${day(r.date)}.`),
+    el("p.sheet-note", null, t.proof.sheet(r.sheet.length, r.sheet.filter((x) => x.proof?.refused).length, r.sheet.filter((x) => !x.proof).length)),
+    el("ol.sheet", null, ...r.sheet.map((x) => el("li", null,
+      x.proof ? printed(x.proof) : el("span.proof-none", null, t.proof.error),
+      el("span.asked", { lang: "fr" }, x.question),
+      x.wrong && !x.seen ? el("strong", null, t.proof.unseen) : ""))),
     el("div.scroll", { tabindex: "0", role: "region", "aria-label": t.evaluation.title },
       el("table.measure", null,
         el("thead", null, el("tr", null, el("th", { scope: "col" }, ""), el("th.n", { scope: "col" }, "Questions"), el("th.n", { scope: "col" }, F ? "Justes, modèle seul" : "Right, model alone"), el("th.n", { scope: "col" }, F ? "Justes, avec vérifications" : "Right, with checks"))),

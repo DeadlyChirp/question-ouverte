@@ -5,7 +5,8 @@ import { isSymbol, phrase } from "../core/phrase.ts";
 import { diff, pretty } from "../core/pretty.ts";
 import type { Row } from "../core/sql/ast.ts";
 import type { Duck, Progress } from "./engine.ts";
-import { $, dec, el, euro, lang, typo, whole } from "./lang.ts";
+import { $, el, lang, whole } from "./lang.ts";
+import { figure, misprint, type Proof, printed } from "./proof.ts";
 import { modelName, reason, sentence, t } from "./text.ts";
 
 export interface Stored {
@@ -14,6 +15,8 @@ export interface Stored {
   model: string;
   date: string;
   draft: Draft;
+  /** The number of the model alone, for the list of questions. Null when it refused. */
+  proof: Proof | null;
 }
 /** Gives an engine with every table loaded. */
 export type Ready = (onEngine: Progress, onData: Progress) => Promise<Duck>;
@@ -43,7 +46,7 @@ export class Ask {
             this.input.value = s.question;
             this.error.textContent = "";
             void this.show(s.question, s.draft, recorded(s));
-          } }, s.question)),
+          } }, el("span", null, s.question), printed(s.proof))),
         ),
     );
   }
@@ -124,17 +127,6 @@ export class Ask {
 const recorded = (s: Stored): string => (s.draft.possible ? t.ask.stored : t.ask.storedNo)(modelName(s.model), s.date);
 const lower = (s: string): string => (/^[A-ZÉÈÀ][a-zéèà]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s) + (/[.!?]$/.test(s) ? "" : ".");
 
-/** A figure with its unit, written the way the language wants it. */
-export function figure(v: unknown, unit: string): string {
-  if (v === null || v === undefined) return t.ask.empty;
-  if (typeof v === "boolean") return v ? t.ask.yes : t.ask.no;
-  if (typeof v !== "number") return String(v);
-  const u = unit.trim().replace(/^euros?$/i, "€").replace(/^(pourcentage|pourcent|percent)$/i, "%").replace(/m2/g, "m²");
-  if (u === "€") return euro(v);
-  const n = Number.isInteger(v) || Math.abs(v) >= 1000 ? whole(v) : dec(v, 1);
-  return typo(u === "%" ? (lang === "fr" ? `${n}\u00a0%` : `${n}%`) : `${n}${u ? `\u00a0${u}` : ""}`);
-}
-
 function result(r: Report, d: Draft): (HTMLElement | string)[] {
   const out: (HTMLElement | string)[] = [];
   const names = Object.keys(r.rows[0] ?? {}).filter((k) => k !== "_n");
@@ -142,13 +134,13 @@ function result(r: Report, d: Draft): (HTMLElement | string)[] {
   if (blank) return [el("p.no", null, t.ask.none)];
   // A failed check: the figure is not an answer. It stays within reach, closed, without the sentence of the model.
   if (r.withheld) {
-    const rows = r.rows.length === 1 && names.length === 1 ? el("p", null, figure(r.rows[0][names[0]], r.withheld.id === "unite" ? "" : d.unite)) : table(r, names, r.withheld.id === "unite" ? "" : d.unite);
+    const rows = r.rows.length === 1 && names.length === 1 ? el("p.refused", null, misprint(figure(r.rows[0][names[0]], r.withheld.id === "unite" ? "" : d.unite))) : table(r, names, r.withheld.id === "unite" ? "" : d.unite);
     return [el("p.no.withheld", null, t.ask.withheld(reason(r.withheld))), el("details", null, el("summary", null, t.ask.rows), rows)];
   }
   if (r.rows.length === 1 && names.length === 1) {
     const now = figure(r.rows[0][names[0]], d.unite);
     const old = r.askedRows[0] && figure(Object.values(r.askedRows[0])[0], d.unite);
-    if (r.repaired && old !== now) out.push(el("p.before", null, `${t.ask.without} `, el("s", null, old)));
+    if (r.repaired && old !== now) out.push(el("p.before", null, `${t.ask.without} `, misprint(old)));
     const bare = !d.unite.trim() || isSymbol(d.unite) ? now : figure(r.rows[0][names[0]], "");
     out.push(el("p.big", null, bare, bare === now ? "" : el("small", null, ` ${d.unite.trim()}`)));
     const said = phrase(d.phrase, bare, d.unite);
@@ -158,7 +150,7 @@ function result(r: Report, d: Draft): (HTMLElement | string)[] {
     if (said) out.push(el("p.phrase", null, said));
     if (r.repaired) {
       const first = (x: Row): string => Object.values(x).filter((_, i) => i < names.length).map((v) => (typeof v === "number" ? figure(v, names.length === 2 ? d.unite : "") : String(v))).join(" : ");
-      if (r.askedRows[0] && first(r.askedRows[0]) !== first(r.rows[0])) out.push(el("p.before", null, `${t.ask.withoutTable} `, el("s", null, first(r.askedRows[0]))));
+      if (r.askedRows[0] && first(r.askedRows[0]) !== first(r.rows[0])) out.push(el("p.before", null, `${t.ask.withoutTable} `, misprint(first(r.askedRows[0]))));
     }
     out.push(table(r, names, d.unite));
   }
