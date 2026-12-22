@@ -34,8 +34,8 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
     if (from && new URL(from).host !== url.host) throw new Refused("bad-request", 403);
     const body = await request.text();
     if (body.length > 2000) throw new Refused("too-long", 413);
-    const question = readQuestion(body);
-    const draft = await ask(question, request.headers.get("cf-connecting-ip") ?? "local", deps);
+    const { question, english } = readQuestion(body);
+    const draft = await ask(question, english, request.headers.get("cf-connecting-ip") ?? "local", deps);
     return Response.json({ draft, model: MODEL }, { headers: { "cache-control": "no-store" } });
   } catch (e) {
     if (e instanceof Refused) return Response.json({ error: e.code }, { status: e.status });
@@ -45,10 +45,13 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   }
 }
 
-function readQuestion(body: string): string {
+function readQuestion(body: string): { question: string; english: boolean } {
   let raw: unknown;
+  let english = false;
   try {
-    raw = (JSON.parse(body) as { question?: unknown } | null)?.question;
+    const sent = JSON.parse(body) as { question?: unknown; lang?: unknown } | null;
+    raw = sent?.question;
+    english = sent?.lang === "en";
   } catch {
     throw new Refused("bad-request", 400);
   }
@@ -56,14 +59,14 @@ function readQuestion(body: string): string {
   const q = raw.replace(/\s+/g, " ").trim();
   if (q.length > LIMITS.question) throw new Refused("too-long", 400);
   if (q.replace(/[^\p{L}\p{N}]/gu, "").length < 6) throw new Refused("too-short", 400);
-  return q;
+  return { question: q, english };
 }
 
-async function ask(question: string, ip: string, deps: Deps): Promise<Draft> {
-  const key = `${MODEL}|${question.toLowerCase()}`;
+async function ask(question: string, english: boolean, ip: string, deps: Deps): Promise<Draft> {
+  const key = `${MODEL}|${english ? "en" : "fr"}|${question.toLowerCase()}`;
   const known = await deps.ledger.recall(key);
   if (known) return JSON.parse(known) as Draft;
-  const chat = messages(question);
+  const chat = messages(question, { english });
   const cost = neurons(MODEL, guessTokens(chat[0].content.length + question.length), LIMITS.outputTokens);
   const pass = await deps.ledger.reserve(ip, cost);
   if (!pass.ok) throw new Refused(pass.why, 429);

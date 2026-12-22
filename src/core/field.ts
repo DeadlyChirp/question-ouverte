@@ -39,6 +39,42 @@ export interface Marks {
 
 const DEMO = 0.3;
 
+interface Turn {
+  /** Position in the wave, 0..1. */
+  q: number;
+  /** Delay inside the batch, 0..1. 0 for the dear group that leads it. */
+  delay: number;
+}
+
+/**
+ * When each group of lines goes, so that the average falls all the way instead of passing below its last value and coming back.
+ * With `end` the last average, mean - end = (what the groups still here add above `end`) / (lines still here). A dear group lowers
+ * that excess, a cheap one raises it. So the groups go in batches: one dear group, and with it the share of cheap ones that its
+ * own weight can pay for. Every average shown stays the true average of the lines that remain; only the order is chosen.
+ */
+function falling(groups: { id: number; price: number; lines: number }[], sum: number, n: number): Map<number, Turn> {
+  const end = (sum - groups.reduce((a, g) => a + g.price * g.lines, 0)) / (n - groups.reduce((a, g) => a + g.lines, 0));
+  const weighed = groups.map((g) => ({ id: g.id, excess: (g.price - end) * g.lines }));
+  const dear = weighed.filter((g) => g.excess > 0).sort((x, y) => y.excess - x.excess || x.id - y.id);
+  const cheap = weighed.filter((g) => g.excess <= 0).sort((x, y) => x.excess - y.excess || x.id - y.id);
+  const total = (list: { excess: number }[]): number => list.reduce((a, g) => a + g.excess, 0);
+  const [allDear, allCheap] = [total(dear), total(cheap)];
+  const out = new Map<number, Turn>();
+  let paid = 0;
+  let c = 0;
+  let used = 0;
+  dear.forEach((g, i) => {
+    const q = i / dear.length;
+    out.set(g.id, { q, delay: 0 });
+    paid += g.excess;
+    const first = c;
+    while (c < cheap.length && (i === dear.length - 1 || (used + cheap[c].excess) / (allCheap || -1) <= paid / allDear)) used += cheap[c++].excess;
+    for (let j = first; j < c; j++) out.set(cheap[j].id, { q, delay: (j - first + 1) / (c - first) });
+  });
+  for (; c < cheap.length; c++) out.set(cheap[c].id, { q: 1, delay: 0 });
+  return out;
+}
+
 export function buildMarks(s: Sales): Marks {
   let n = 0;
   for (const k of s.lines) n += k;
@@ -53,27 +89,35 @@ export function buildMarks(s: Sales): Marks {
     leave: new Float32Array(n).fill(-1),
     leaving: new Uint32Array(0),
   };
-  let repeated = 0;
-  for (const k of s.lines) if (k > 1) repeated++;
+  let demo = 0;
+  let total = 0;
+  for (let sale = 0; sale < s.lines.length; sale++) {
+    if (s.lines[sale] > s.lines[demo]) demo = sale;
+    total += s.price[sale] * s.lines[sale];
+  }
+  const groups = (keep: (sale: number) => boolean, lines: (sale: number) => number) => Array.from(s.lines, (_, id) => id).filter(keep).map((id) => ({ id, price: s.price[id], lines: lines(id) }));
+  // The sale with the most lines goes first and alone.
+  const extra = s.lines[demo] - 1;
+  const merging = groups((id) => s.lines[id] > 1 && id !== demo, (id) => s.lines[id] - 1);
+  const turn = falling(merging, total - s.price[demo] * extra, n - extra);
+  const once = s.price.reduce((a, p) => a + p, 0);
+  const away = falling(groups((id) => s.block[id] === 1, () => 1), once, s.lines.length);
   const landing: number[] = [];
   const leaving: number[] = [];
   let i = 0;
-  let r = 0;
-  let b = 0;
-  let demo = 0;
-  for (let sale = 1; sale < s.lines.length; sale++) if (s.lines[sale] > s.lines[demo]) demo = sale;
   for (let sale = 0; sale < s.price.length; sale++) {
     const k = s.lines[sale];
     const block = s.block[sale] === 1;
-    // The sale with the most lines goes first and alone, slowly enough to be followed. The others follow in a wave, dearest first.
-    const start = sale === demo ? 0 : DEMO + (0.98 - DEMO - 0.12) * Math.pow(r / repeated, 0.7);
+    // The first sale goes slowly enough to be followed. The others follow in a wave.
+    const start = sale === demo ? 0 : DEMO + (0.98 - DEMO - 0.12) * Math.pow(turn.get(sale)?.q ?? 0, 0.5);
     const span = sale === demo ? DEMO : 0.12;
     for (let j = 0; j < k; j++, i++) {
       m.sale[i] = sale;
       m.rank[i] = j;
       m.block[i] = block ? 1 : 0;
       if (j > 0) {
-        const spread = k > 2 ? (j - 1) / (k - 2) : 0;
+        const delay = turn.get(sale)?.delay ?? 0;
+        const spread = delay || (k > 2 ? (j - 1) / (k - 2) : 0);
         m.from[i] = start + span * 0.5 * spread;
         m.to[i] = m.from[i] + span * 0.5;
         landing.push(i);
@@ -81,10 +125,9 @@ export function buildMarks(s: Sales): Marks {
         leaving.push(i);
       }
     }
-    if (k > 1) r++;
-    if (block) b++;
   }
-  leaving.forEach((mark, q) => (m.leave[mark] = 0.7 * (q / Math.max(1, b))));
+  for (const mark of leaving) m.leave[mark] = 0.7 * Math.sqrt(away.get(m.sale[mark])!.q);
+  leaving.sort((x, y) => m.leave[x] - m.leave[y] || x - y);
   m.landing = Uint32Array.from(landing).sort((x, y) => m.to[x] - m.to[y] || x - y);
   m.leaving = Uint32Array.from(leaving);
   return m;

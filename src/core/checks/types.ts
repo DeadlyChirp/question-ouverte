@@ -1,7 +1,7 @@
 import type { EntityId, Measure } from "../contract/index.ts";
 import type { Engine, Node, Row } from "../sql/ast.ts";
 
-export type CheckId = "repetition" | "partage" | "perdues" | "taille" | "extremes" | "periode" | "grandeur";
+export type CheckId = "repetition" | "partage" | "perdues" | "taille" | "extremes" | "periode" | "grandeur" | "structure";
 /** `repaired`: the check failed, the query was corrected and the check passes on the corrected query. */
 export type Status = "ok" | "repaired" | "warn" | "fail" | "skip";
 

@@ -54,7 +54,7 @@ export class Ask {
     const turn = this.start(question, t.ask.writing);
     let res: Response;
     try {
-      res = await fetch("/api/sql", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question }) });
+      res = await fetch("/api/sql", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question, lang }) });
     } catch {
       return this.fail(turn, t.errors.offline);
     }
@@ -136,7 +136,7 @@ function result(r: Report, d: Draft): (HTMLElement | string)[] {
   const names = Object.keys(r.rows[0] ?? {}).filter((k) => k !== "_n");
   const blank = !r.rows.length || (r.rows.length === 1 && names.every((k) => r.rows[0][k] === null));
   if (blank) return [el("p.no", null, t.ask.none)];
-  const failed = r.verdicts.some((v) => v.id === "periode" && v.status === "fail");
+  const failed = r.verdicts.some((v) => ["periode", "structure"].includes(v.id) && v.status === "fail");
   if (r.rows.length === 1 && names.length === 1) {
     const now = figure(r.rows[0][names[0]], d.unite);
     const old = r.askedRows[0] && figure(Object.values(r.askedRows[0])[0], d.unite);

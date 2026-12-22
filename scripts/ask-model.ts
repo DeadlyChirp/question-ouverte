@@ -14,7 +14,8 @@ const warned = args.includes("--warned");
 const file = option("--file") ?? "eval/questions.jsonl";
 const ids = option("--ids")?.split(",");
 const kind = option("--kind");
-const out = `eval/raw/${model.split("/").pop()}${warned ? "-warned" : ""}.jsonl`;
+const english = file.includes("-en");
+const out = `eval/raw/${model.split("/").pop()}${warned ? "-warned" : ""}${english ? "-en" : ""}.jsonl`;
 const spentFile = "eval/raw/spent.json";
 
 const lines = (path: string): Record<string, unknown>[] => (existsSync(path) ? readFileSync(path, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Record<string, unknown>) : []);
@@ -24,7 +25,7 @@ let spent: { total: number; calls: number } = existsSync(spentFile) ? JSON.parse
 for (const q of lines(file)) {
   if (done.has(q.id) || (ids && !ids.includes(String(q.id))) || (kind && q.kind !== kind)) continue;
   if (spent.total > HARD_STOP) throw new Error(`stopped: ${spent.total.toFixed(0)} neurons spent`);
-  const input = modelInput(model, messages(String(q.question), warned));
+  const input = modelInput(model, messages(String(q.question), { warned, english }));
   const at = Date.now();
   const res = await fetch("http://localhost:5184/lab", { method: "POST", body: JSON.stringify({ model, input }) });
   const raw = (await res.json()) as Record<string, unknown>;

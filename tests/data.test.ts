@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { gunzipSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { PERIOD, TABLES } from "../src/core/contract/index.ts";
-import { buildMarks, Ledger, readSales } from "../src/core/field.ts";
+import { buildMarks, Ledger, LENGTH, progressAt, readSales } from "../src/core/field.ts";
 import hero from "../src/data/hero.json" with { type: "json" };
 import { openPublished, type NodeEngine } from "./engine.ts";
 
@@ -25,6 +25,20 @@ describe("the reveal", () => {
       expect([Number(live.n), marks[i].n]).toEqual([step.n, step.n]);
     }
     expect(hero.etapes.map((s) => Math.round(s.moyenne))).toEqual([3_088_277, 692_668, 571_581]);
+  });
+  it("falls from the first number to the last without ever going back up, frame by frame", () => {
+    const bytes = gunzipSync(readFileSync("public/data/hero.bin.gz"));
+    const sales = readSales(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
+    const ledger = new Ledger(sales, buildMarks(sales));
+    let last = Infinity;
+    let rises = 0;
+    for (let t = 0; t <= LENGTH; t += 1000 / 60) {
+      const { merge, removal } = progressAt(t);
+      const { mean } = ledger.at(merge, removal);
+      if (Math.round(mean) > Math.round(last)) rises++;
+      last = mean;
+    }
+    expect(rises).toBe(0);
   });
   it("adds up as displayed: rounded sum divided by lines gives the rounded average", () => {
     for (const s of hero.etapes) expect(Math.round(Math.round(s.somme) / s.n)).toBe(Math.round(s.moyenne));

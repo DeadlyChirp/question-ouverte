@@ -136,6 +136,21 @@ export async function checkPeriod(ctx: Context): Promise<Verdict> {
   return { id: "periode", status: missing ? "warn" : "ok", facts: { from: String(row.du), to: String(row.au), dataset: dvf ? "dvf" : "accidents", years: years.length }, probe: sql };
 }
 
+/** A LIMIT without ORDER BY that cuts rows shows an arbitrary one. Results glued together are each checked, not their union. */
+export async function checkStructure(ctx: Context): Promise<Verdict> {
+  const limited = ctx.root.modifiers.some((m) => m.type === "LIMIT_MODIFIER");
+  if (limited && !ctx.root.modifiers.some((m) => m.type === "ORDER_MODIFIER")) {
+    const whole = copy(ctx.root);
+    whole.modifiers = whole.modifiers.filter((m) => m.type !== "LIMIT_MODIFIER");
+    const sql = `SELECT (SELECT count(*) FROM (${await print(ctx.engine, whole)})) AS resultats, (SELECT count(*) FROM (${await print(ctx.engine, ctx.root)})) AS gardes`;
+    const [r] = await ctx.engine.run(sql);
+    const facts = { found: Number(r.resultats), kept: Number(r.gardes) };
+    if (facts.found > facts.kept) return { id: "structure", status: "fail", facts, probe: sql };
+  }
+  if (ctx.root.type === "SET_OPERATION_NODE") return { id: "structure", status: "warn", facts: {} };
+  return { id: "structure", status: "skip", facts: {} };
+}
+
 /** Averages inside the range written in the contract. */
 export function checkMagnitude(ctx: Context, rows: Row[]): Verdict {
   const m = mainMeasure(ctx.root);

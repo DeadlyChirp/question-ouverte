@@ -98,6 +98,14 @@ describe("the other checks", () => {
     const r = await examine(e, "SELECT avg(valeur_fonciere) AS p FROM dvf WHERE ville = 'Lyon'", "Montant moyen d'une vente à Lyon");
     expect(r.verdicts.find((v) => v.id === "perdues")).toMatchObject({ status: "warn", facts: { rows: 2, lost: 1 } });
   });
+  it("rejects a figure picked at random among several", async () => {
+    const r = await examine(e, "SELECT count(*) AS n FROM usagers WHERE role = 'Piéton' UNION ALL SELECT count(*) AS n FROM usagers LIMIT 1", "combien de personnes ?");
+    expect(r.verdicts.find((v) => v.id === "structure")).toMatchObject({ status: "fail", facts: { found: 2, kept: 1 } });
+  });
+  it("accepts a LIMIT that cuts nothing or that follows an ORDER BY", async () => {
+    for (const sql of ["SELECT count(*) AS n FROM usagers LIMIT 10", "SELECT gravite, count(*) AS n FROM usagers GROUP BY 1 ORDER BY 2 DESC LIMIT 1"])
+      expect((await examine(e, sql, "combien de personnes ?")).verdicts.find((v) => v.id === "structure")!.status).toBe("skip");
+  });
   it("warns about small groups", async () => {
     expect(status(await examine(e, "SELECT count(*) AS n FROM caracteristiques", "Combien d'accidents ?"), "taille")).toBe("warn");
   });

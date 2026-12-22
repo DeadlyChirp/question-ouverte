@@ -38,6 +38,9 @@ describe("the Worker", () => {
     expect(ledger.spentToday(now)).toBeCloseTo((1000 * 9091 + 100 * 27273) / 1e6, 6);
     await handle(post("combien de  voies ?"), d);
     expect(calls()).toBe(1);
+    // The English page wants an English sentence: another prompt, another answer.
+    await handle(new Request("https://x.test/api/sql", { method: "POST", body: JSON.stringify({ question: "Combien de voies ?", lang: "en" }) }), d);
+    expect(calls()).toBe(2);
   });
   it("gives the reservation back when the call fails, and names an exhausted allocation", async () => {
     const { d, ledger, now } = deps(new Error("4006: you have used up your daily free allocation of 10,000 neurons"));

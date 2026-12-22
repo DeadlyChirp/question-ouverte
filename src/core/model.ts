@@ -35,7 +35,7 @@ export const DRAFT_SCHEMA = {
 /** Added to the prompt in one variant of the evaluation only: does a warning do the work of the checks? */
 export const WARNING = `Attention : dans dvf, valeur_fonciere est le prix de la vente entière, répété sur chaque ligne de la vente, et une vente peut contenir plusieurs logements. Une jointure sur num_acc peut répéter une personne ou un accident sur plusieurs lignes.`;
 
-export function messages(question: string, warned = false): Message[] {
+export function messages(question: string, { warned = false, english = false } = {}): Message[] {
   const system = `Tu écris une requête SQL DuckDB qui répond à une question en langage courant.
 
 Tables disponibles :
@@ -49,7 +49,7 @@ Règles :
 - Si les tables ne contiennent pas l'information demandée, mets possible à false, sql vide, et dis dans manque quelle colonne il faudrait.
 - phrase : une phrase dans la langue de la question, avec {valeur} à la place du nombre quand le résultat est un seul nombre. N'invente jamais de nombre.
 - unite : unité du résultat, par exemple €, €/m², ventes, personnes, %, ans.
-- hypothese : ce que tu as supposé, en une courte phrase, ou vide.${warned ? `\n\n${WARNING}` : ""}
+- hypothese : ce que tu as supposé, en une courte phrase, ou vide.${english ? "\n- La personne lit l'anglais : écris phrase, unite, hypothese et manque en anglais. Les valeurs des colonnes restent en français dans la requête." : ""}${warned ? `\n\n${WARNING}` : ""}
 
 Réponds avec un objet JSON : {"possible": true, "sql": "...", "phrase": "...", "unite": "...", "hypothese": "...", "manque": ""}`;
   return [

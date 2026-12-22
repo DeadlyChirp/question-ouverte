@@ -56,16 +56,16 @@ export function evaluation(): HTMLElement[] {
         el("tfoot", null, line("Total", total)))),
     el("ul.facts", null,
       el("li", null, F
-        ? `${r.refused.asked} autres questions n'ont pas de réponse dans ces données. Le modèle en a refusé ${r.refused.right} ; pour les autres (${r.refused.asked - r.refused.right}), la requête ne trouve rien et la page le dit. Il a refusé à tort ${r.wrongRefusals} question sur ${r.answerable}.`
-        : `${r.refused.asked} more questions have no answer in these data. The model refused ${r.refused.right}; for the others (${r.refused.asked - r.refused.right}), the query finds nothing and the page says so. It wrongly refused ${r.wrongRefusals} of ${r.answerable}.`),
+        ? `${r.refused.asked} autres questions n'ont pas de réponse dans ces données. Le modèle en a refusé ${r.refused.right} ; pour les autres (${r.refused.asked - r.refused.right}), la requête ne trouve rien et la page le dit. Il a refusé à tort ${r.wrongRefusals || "aucune"} des ${r.answerable} autres.`
+        : `${r.refused.asked} more questions have no answer in these data. The model refused ${r.refused.right}; for the others (${r.refused.asked - r.refused.right}), the query finds nothing and the page says so. It wrongly refused ${r.wrongRefusals || "none"} of the other ${r.answerable}.`),
       el("li", null, F
         ? `${r.unusable} requêtes sur ${r.answerable} ne s'exécutent pas : le modèle les a mal écrites. Elles comptent comme fausses, et la page affiche une erreur au lieu d'un nombre.`
         : `${r.unusable} of ${r.answerable} queries do not run, because the model wrote them badly. They count as wrong, and the page shows an error instead of a number.`),
       el("li", null, F
-        ? `Sur les ${r.falseAlarms.correct} requêtes justes du modèle, les vérifications en ont abîmé ${r.falseAlarms.changed} et ont affiché une mise en garde sur ${r.falseAlarms.warned}.`
-        : `Of the ${r.falseAlarms.correct} right queries of the model, the checks broke ${r.falseAlarms.changed} and showed a caution on ${r.falseAlarms.warned}.`),
+        ? `Sur les ${r.falseAlarms.correct} requêtes justes du modèle, les vérifications ${r.falseAlarms.changed ? `en ont abîmé ${r.falseAlarms.changed}` : "n'en ont abîmé aucune"}. Elles ont affiché une mise en garde inutile sur ${r.falseAlarms.warned}.`
+        : `Of the ${r.falseAlarms.correct} right queries of the model, the checks broke ${r.falseAlarms.changed || "none"}. They showed a needless caution on ${r.falseAlarms.warned}.`),
       r.warned ? el("li", null, F
-        ? `Écrire les pièges dans la consigne du modèle ne les remplace pas : ${r.warned.alone} questions à piège justes sur ${r.warned.n} pour le modèle seul, ${r.warned.checked} avec les vérifications, et ${r.warned.unusable} requêtes mal écrites. Un seul essai par question.`
+        ? `Écrire les pièges dans la consigne du modèle ne remplace pas les vérifications : ${r.warned.alone} questions à piège justes sur ${r.warned.n} pour le modèle seul, ${r.warned.checked} avec les vérifications, et ${r.warned.unusable} requêtes mal écrites. Un seul essai par question.`
         : `Writing the traps in the model's instructions does not replace the checks: ${r.warned.alone} of ${r.warned.n} trap questions right for the model alone, ${r.warned.checked} with the checks, and ${r.warned.unusable} badly written queries. One run per question.`) : ""),
     el("p.note", null, F ? "Les questions, les requêtes de référence et les vérifications ont le même auteur et la même définition d'un prix juste. Ce tableau mesure donc si les vérifications ramènent le modèle à cette définition, pas si elles suffiraient sur d'autres questions ou d'autres données." : "The questions, the reference queries and the checks have the same author and the same definition of a right price. So this table measures whether the checks bring the model back to that definition, not whether they would be enough on other questions or other data."),
   ];

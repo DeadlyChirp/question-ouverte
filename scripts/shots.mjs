@@ -25,7 +25,7 @@ for (const [name, width, height, scale] of sizes) {
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   await page.waitForFunction(() => document.getElementById("live").dataset.state, null, { timeout: 60000 }).catch(() => problems.push("live never settled"));
   console.log(name, "overflow", wide, "live:", await page.textContent("#live"));
-  await shot("8-page", true);
+  for (const part of ["ask", "measured", "know", "data"]) if (!want.length || want.includes(part)) await page.locator(`#${part}`).screenshot({ path: `.shots/${name}-s-${part}.png` });
   const buttons = page.locator("#suggestions button");
   for (let i = 0; i < (await buttons.count()); i++) {
     await buttons.nth(i).click();
@@ -37,6 +37,23 @@ for (const [name, width, height, scale] of sizes) {
   }
   console.log(name, "problems", JSON.stringify(problems));
   await ctx.close();
+}
+// One live question, through the Worker when it is there, and the English page.
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const problems = [];
+  page.on("console", (m) => ["error", "warning"].includes(m.type()) && problems.push(m.text()));
+  await page.goto("http://localhost:5184/?lang=en", { waitUntil: "load" });
+  await page.screenshot({ path: ".shots/en-0.png" });
+  await page.fill("#q", process.env.LIVE ?? "How many cyclists were killed in 2025?");
+  const start = Date.now();
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.getElementById("answer").getAttribute("aria-busy") === "false", null, { timeout: 60000 });
+  console.log("live question, cold page:", Date.now() - start, "ms:", (await page.textContent("#answer")).slice(0, 260), "problems", JSON.stringify(problems));
+  await page.waitForTimeout(200);
+  await page.locator("#answer").screenshot({ path: ".shots/en-live.png" });
+  await page.locator("#measured").screenshot({ path: ".shots/en-measured.png" });
+  await page.close();
 }
 // The number must fit at every width: its right edge, its red prints included, against the window.
 for (const [width, height] of [[320, 640], [375, 740], [768, 1024], [1024, 768], [1280, 800], [1440, 900], [1920, 1080]]) {

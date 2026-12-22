@@ -52,10 +52,10 @@ const fr = {
   },
   ask: {
     title: "Posez votre question",
-    intro: "Un modèle écrit la requête SQL. DuckDB l'exécute dans votre navigateur. Sept vérifications relisent le résultat, sans modèle.",
+    intro: "Un modèle écrit la requête SQL. DuckDB l'exécute dans votre navigateur. Huit vérifications relisent le résultat, sans modèle.",
     label: "Votre question sur les ventes immobilières ou les accidents de la route",
     button: "Demander",
-    try: "Ou essayez une de celles-ci. La requête a été écrite d'avance par le modèle, le calcul se fait maintenant.",
+    try: "Ou essayez une de celles-ci, choisies parmi les réponses justes. Le modèle a écrit la requête d'avance, le calcul et les vérifications se font maintenant.",
     scope: "Ventes immobilières de 2024 et 2025 dans 12 départements. Accidents corporels de la route de 2025, France entière.",
     writing: "Le modèle écrit la requête.",
     loading: (a: number, b: number) => `Téléchargement des données : ${megabytes(a)} sur ${megabytes(b)} Mo.`,
@@ -101,7 +101,7 @@ const fr = {
     load: "Le téléchargement a échoué. Vérifiez la connexion et recommencez.",
   },
   status: { ok: "Vérifié", repaired: "Corrigé", warn: "À savoir", fail: "Échec", skip: "" },
-  checkNames: { repetition: "Répétition", partage: "Prix partagé", perdues: "Lignes perdues", taille: "Taille", extremes: "Valeurs extrêmes", periode: "Période", grandeur: "Ordre de grandeur" },
+  checkNames: { repetition: "Répétition", partage: "Prix partagé", perdues: "Lignes perdues", taille: "Taille", extremes: "Valeurs extrêmes", periode: "Période", grandeur: "Ordre de grandeur", structure: "Structure" },
   know: {
     title: "Ce que les vérifications savent des données",
     intro: "Le modèle reçoit le nom et la description des colonnes officielles. Il ne reçoit pas la liste des pièges ci-dessous : elle a été écrite pour ce projet, et seules les vérifications la lisent.",
@@ -160,10 +160,10 @@ const en: typeof fr = {
   },
   ask: {
     title: "Ask your question",
-    intro: "A model writes the SQL query. DuckDB runs it in your browser. Seven checks read the result again, without a model.",
+    intro: "A model writes the SQL query. DuckDB runs it in your browser. Eight checks read the result again, without a model.",
     label: "Your question about property sales or road accidents",
     button: "Ask",
-    try: "Or try one of these. The model wrote the query in advance, the calculation happens now.",
+    try: "Or try one of these, chosen among the right answers. The model wrote the query in advance; the calculation and the checks happen now.",
     scope: "Property sales of 2024 and 2025 in 12 French departments. Road accidents with injuries in 2025, all of France.",
     writing: "The model is writing the query.",
     loading: (a, b) => `Downloading the data: ${megabytes(a)} of ${megabytes(b)} MB.`,
@@ -209,7 +209,7 @@ const en: typeof fr = {
     load: "The download failed. Check the connection and try again.",
   },
   status: { ok: "Checked", repaired: "Corrected", warn: "Good to know", fail: "Failed", skip: "" },
-  checkNames: { repetition: "Repetition", partage: "Shared price", perdues: "Lost rows", taille: "Size", extremes: "Extreme values", periode: "Period", grandeur: "Order of magnitude" },
+  checkNames: { repetition: "Repetition", partage: "Shared price", perdues: "Lost rows", taille: "Size", extremes: "Extreme values", periode: "Period", grandeur: "Order of magnitude", structure: "Structure" },
   know: {
     title: "What the checks know about the data",
     intro: "The model gets the names and descriptions of the official columns. It does not get the list of traps below: it was written for this project, and only the checks read it.",
@@ -238,23 +238,27 @@ export const t = deep(lang === "fr" ? fr : en);
 const LABEL: Record<string, string> = { "@cf/google/gemma-4-26b-a4b-it": "Gemma 4 26B", "@cf/openai/gpt-oss-20b": "gpt-oss 20B" };
 export const modelName = (id: string): string => LABEL[id] ?? id;
 
+const F = lang === "fr";
+/** « 1 ligne », « 2 lignes », « 1 personne », « 1 rows » never happens. */
+const rowsOf = (n: unknown): string => `${whole(num(n))} ${F ? (num(n) < 2 ? "ligne" : "lignes") : num(n) === 1 ? "row" : "rows"}`;
+const unitsOf = (n: unknown, id: unknown): string => `${whole(num(n))} ${(F ? num(n) < 2 : num(n) === 1) ? one(id) : many(id)}`;
+
 /** One sentence per verdict, built from its facts. */
 export function sentence(v: Verdict): string {
   const f = v.facts;
-  const F = lang === "fr";
   const s = ((): string => {
     switch (v.id) {
       case "repetition":
         if (f.cause === "unit") return F ? `La question demande des ${many(f.entity)}, mais la requête lit des tables où l'on ne peut pas les compter.` : `The question asks for ${many(f.entity)}, but the query reads tables where they cannot be counted.`;
         if (f.cause === "blind") return F ? `La requête a perdu le numéro de la ${one(f.entity)} : impossible de vérifier qu'aucune n'est comptée deux fois.` : `The query dropped the ${one(f.entity)} number: nobody can check that none is counted twice.`;
-        if (v.status === "ok") return f.units == null ? (F ? `La requête garde une ligne par ${one(f.entity)}.` : `The query keeps one row per ${one(f.entity)}.`) : F ? `${whole(num(f.rows))} lignes pour ${whole(num(f.units))} ${many(f.entity)} : rien n'est compté deux fois.` : `${whole(num(f.rows))} rows for ${whole(num(f.units))} ${many(f.entity)}: nothing is counted twice.`;
+        if (v.status === "ok") return f.units == null ? (F ? `La requête garde une ligne par ${one(f.entity)}.` : `The query keeps one row per ${one(f.entity)}.`) : F ? `${rowsOf(f.rows)} pour ${unitsOf(f.units, f.entity)} : rien n'est compté deux fois.` : `${rowsOf(f.rows)} for ${unitsOf(f.units, f.entity)}: nothing is counted twice.`;
         return f.kind === "count"
           ? F
-            ? `La requête du modèle comptait ${whole(num(f.rows))} lignes pour ${whole(num(f.units))} ${many(f.entity)}. Chaque ${one(f.entity)} compte maintenant une seule fois.`
-            : `The query of the model counted ${whole(num(f.rows))} rows for ${whole(num(f.units))} ${many(f.entity)}. Each ${one(f.entity)} now counts once.`
+            ? `La requête du modèle comptait ${rowsOf(f.rows)} pour ${unitsOf(f.units, f.entity)}. Chaque ${one(f.entity)} compte maintenant une seule fois.`
+            : `The query of the model counted ${rowsOf(f.rows)} for ${unitsOf(f.units, f.entity)}. Each ${one(f.entity)} now counts once.`
           : F
-            ? `Le ${measure(f.measure)} était lu sur ${whole(num(f.rows))} lignes pour ${whole(num(f.units))} ${many(f.entity)}. Chaque ${one(f.entity)} compte maintenant une seule fois.`.replace("Le âge", "L'âge").replace("Le prix de la vente", "Le prix de vente")
-            : `The ${measure(f.measure)} was read on ${whole(num(f.rows))} rows for ${whole(num(f.units))} ${many(f.entity)}. Each ${one(f.entity)} now counts once.`;
+            ? `Le ${measure(f.measure)} était lu sur ${rowsOf(f.rows)} pour ${unitsOf(f.units, f.entity)}. Chaque ${one(f.entity)} compte maintenant une seule fois.`.replace("Le âge", "L'âge").replace("Le prix de la vente", "Le prix de vente")
+            : `The ${measure(f.measure)} was read on ${rowsOf(f.rows)} for ${unitsOf(f.units, f.entity)}. Each ${one(f.entity)} now counts once.`;
       case "partage":
         return v.status === "ok"
           ? F ? "Chaque vente retenue porte sur un seul logement : son prix est bien le prix de ce logement." : "Each sale kept covers one single home: its price is the price of that home."
@@ -265,16 +269,16 @@ export function sentence(v: Verdict): string {
         if (f.cause === "join") return F ? `La jointure garde ${whole(num(f.rows) - num(f.lost))} ${many(f.entity)} sur ${whole(num(f.rows))}.` : `The join keeps ${whole(num(f.rows) - num(f.lost))} ${many(f.entity)} out of ${whole(num(f.rows))}.`;
         if (f.cause === "none") return F ? "La requête ne laisse tomber aucune ligne vide." : "The query drops no empty row.";
         return F
-          ? num(f.lost) ? `${whole(num(f.lost))} lignes sur ${whole(num(f.rows))} (${share(num(f.lost) / num(f.rows))}) n'ont pas la valeur demandée et sont ignorées.` : `Les ${whole(num(f.rows))} lignes lues ont toutes la valeur demandée.`
-          : num(f.lost) ? `${whole(num(f.lost))} rows out of ${whole(num(f.rows))} (${share(num(f.lost) / num(f.rows))}) lack the value asked for and are ignored.` : `All ${whole(num(f.rows))} rows read have the value asked for.`;
+          ? num(f.lost) ? `${rowsOf(f.lost)} sur ${whole(num(f.rows))} (${share(num(f.lost) / num(f.rows))}) ${num(f.lost) < 2 ? "n'a pas la valeur demandée et est ignorée" : "n'ont pas la valeur demandée et sont ignorées"}.` : `Les ${whole(num(f.rows))} lignes lues ont toutes la valeur demandée.`
+          : num(f.lost) ? `${rowsOf(f.lost)} out of ${whole(num(f.rows))} (${share(num(f.lost) / num(f.rows))}) ${num(f.lost) === 1 ? "lacks the value asked for and is" : "lack the value asked for and are"} ignored.` : `All ${whole(num(f.rows))} rows read have the value asked for.`;
       case "taille":
         return num(f.few)
           ? F
-            ? `${num(f.groups) === 1 ? `Le résultat repose sur ${whole(num(f.smallest))} ${many(f.entity)}` : `${whole(num(f.few))} résultats sur ${whole(num(f.groups))} reposent sur moins de ${f.limit} ${many(f.entity)}`} : trop peu pour généraliser.`
-            : `${num(f.groups) === 1 ? `The result rests on ${whole(num(f.smallest))} ${many(f.entity)}` : `${whole(num(f.few))} results out of ${whole(num(f.groups))} rest on fewer than ${f.limit} ${many(f.entity)}`}: too few to generalise.`
+            ? `${num(f.groups) === 1 ? `Le résultat repose sur ${unitsOf(f.smallest, f.entity)}` : `${whole(num(f.few))} résultats sur ${whole(num(f.groups))} reposent sur moins de ${f.limit} ${many(f.entity)}`} : trop peu pour généraliser.`
+            : `${num(f.groups) === 1 ? `The result rests on ${unitsOf(f.smallest, f.entity)}` : `${whole(num(f.few))} results out of ${whole(num(f.groups))} rest on fewer than ${f.limit} ${many(f.entity)}`}: too few to generalise.`
           : F
-            ? num(f.groups) === 1 ? `Le résultat repose sur ${whole(num(f.smallest))} ${many(f.entity)}.` : `Chaque résultat repose sur ${whole(num(f.smallest))} ${many(f.entity)} ou plus.`
-            : num(f.groups) === 1 ? `The result rests on ${whole(num(f.smallest))} ${many(f.entity)}.` : `Each result rests on ${whole(num(f.smallest))} ${many(f.entity)} or more.`;
+            ? num(f.groups) === 1 ? `Le résultat repose sur ${unitsOf(f.smallest, f.entity)}.` : `Chaque résultat repose sur ${unitsOf(f.smallest, f.entity)} ou plus.`
+            : num(f.groups) === 1 ? `The result rests on ${unitsOf(f.smallest, f.entity)}.` : `Each result rests on ${unitsOf(f.smallest, f.entity)} or more.`;
       case "extremes": {
         const weight = percent(num(f.share), num(f.share) < 0.1 ? 1 : 0);
         const top = F ? `La valeur la plus grande pèse ${weight} de la somme.` : `The largest value weighs ${weight} of the sum.`;
@@ -286,6 +290,10 @@ export function sentence(v: Verdict): string {
         if (v.status === "fail") return F ? `La question porte sur ${f.asked}. Les données vont ${years(f.from, f.to)} : le résultat ne répond pas à la question.` : `The question is about ${f.asked}. The data run ${years(f.from, f.to)}: the result does not answer the question.`;
         if (v.status === "warn") return F ? `La requête a lu les dates ${years(f.from, f.to)}, ce qui ne correspond pas à la période demandée.` : `The query read dates ${years(f.from, f.to)}, which is not the period asked for.`;
         return F ? `Dates lues : ${years(f.from, f.to)}.` : `Dates read: ${years(f.from, f.to)}.`;
+      case "structure":
+        return v.status === "fail"
+          ? F ? `La requête trouve ${whole(num(f.found))} résultats et en garde ${whole(num(f.kept))} sans dire lequel choisir. Le nombre affiché est arbitraire : posez la question autrement.` : `The query finds ${whole(num(f.found))} results and keeps ${whole(num(f.kept))} without saying which. The figure shown is arbitrary: ask the question in another way.`
+          : F ? "La requête réunit plusieurs calculs. Chacun est vérifié, leur réunion ne l'est pas." : "The query puts several calculations together. Each one is checked, their union is not.";
       case "grandeur":
         return v.status === "fail"
           ? F ? `${dec(num(f.value), 0)} est hors de la plage plausible pour une moyenne (${whole(num(f.low))} à ${whole(num(f.high))}).` : `${dec(num(f.value), 0)} is outside the plausible range for an average (${whole(num(f.low))} to ${whole(num(f.high))}).`

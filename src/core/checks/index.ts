@@ -1,6 +1,6 @@
 import { guard, Forbidden } from "../sql/guard.ts";
 import { copy, print, type Engine, type Row } from "../sql/ast.ts";
-import { checkExtremes, checkLost, checkMagnitude, checkPeriod, checkSize, withUnits } from "./others.ts";
+import { checkExtremes, checkLost, checkMagnitude, checkPeriod, checkSize, checkStructure, withUnits } from "./others.ts";
 import { checkRepetition, checkSharing, plainText, repairRepetition, repairSharing } from "./repetition.ts";
 import type { CheckId, Context, Verdict } from "./types.ts";
 
@@ -49,6 +49,6 @@ export async function examine(engine: Engine, sql: string, question: string): Pr
   const units = await withUnits(ctx);
   const final = repaired ?? asked;
   const rows = await engine.run(`SELECT * FROM (${units?.sql ?? final}) LIMIT ${MAX_ROWS + 1}`);
-  const verdicts = [repetition.verdict, sharing.verdict, await checkLost(ctx), checkSize(rows, units?.entity), await checkExtremes(ctx), period, checkMagnitude(ctx, rows)];
+  const verdicts = [repetition.verdict, sharing.verdict, await checkLost(ctx), checkSize(rows, units?.entity), await checkExtremes(ctx), period, checkMagnitude(ctx, rows), await checkStructure(ctx)];
   return { asked, askedRows, repaired, rows, verdicts, unit: units?.entity ?? null };
 }

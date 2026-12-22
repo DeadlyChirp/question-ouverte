@@ -103,17 +103,29 @@ if (main && process.argv.includes("--write")) {
     unusable: count(answerable, (x) => /^(stopped|sql|unreadable)/.test(x.note)),
     warned: warned?.length ? { model: MODEL, unusable: count(warned, (x) => /^(stopped|sql|unreadable)/.test(x.note)), n: warned.length, alone: count(warned, (x) => x.alone), checked: count(warned, (x) => x.checked) } : null,
   }, null, 2) + "\n");
-  // The six questions offered on the page keep the answer the model gave here.
-  const byId = new Map(raw.map((r) => [r.id, r]));
+  // The questions offered on the page keep the answer the model gave here.
+  const byId = new Map([...raw, ...lines<Raw>(`eval/raw/${name}-en.jsonl`)].map((r) => [r.id, r]));
   const fr = ["prix-lyon", "ventes-marseille", "tues-poids-lourd", "m2-villes", "age-pietons", "loyer"];
   const english = lines<{ id: string; question: string }>("eval/suggested-en.jsonl");
-  const stored = [
+  const wanted = [
     ...fr.map((id) => ({ id, lang: "fr", question: questions.find((q) => q.id === id)!.question })),
     ...english.map((q) => ({ id: q.id, lang: "en", question: q.question })),
-  ].flatMap((q) => {
+  ];
+  // Only answers that match the reference are offered. The page says so.
+  const stored = [];
+  for (const q of wanted) {
     const r = byId.get(q.id);
-    return r ? [{ question: q.question, lang: q.lang, model: MODEL, date: r.date, draft: read(r.text) }] : [];
-  });
+    if (!r) continue;
+    const draft = read(r.text);
+    const reference = questions.find((x) => x.id === q.id.replace(/^en-/, ""))!;
+    let good = !draft.possible && reference.kind === "impossible";
+    if (draft.possible && reference.reference) {
+      const rows = (await examine(engine, draft.sql, q.question)).rows.map((x) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== "_n")));
+      good = sameResult(truth.get(reference.id)!, rows);
+      if (!good) console.log("not offered:", q.id, "gives", JSON.stringify(rows.slice(0, 2)), "expected", JSON.stringify(truth.get(reference.id)!.slice(0, 2)));
+    }
+    if (good) stored.push({ question: q.question, lang: q.lang, model: MODEL, date: r.date, draft });
+  }
   writeFileSync("src/data/stored.json", JSON.stringify(stored, null, 2) + "\n");
   console.log("written", stored.length, "stored answers");
 }
