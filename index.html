@@ -3,13 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Question ouverte : la requête est correcte, la réponse est fausse</title>
-    <meta name="description" content="Combien coûte un appartement à Paris ? Une requête SQL correcte, sur le fichier officiel, donne un nombre faux. Touchez-le pour voir pourquoi." />
+    <title>Question ouverte : la requête s'exécute sans erreur, la réponse est fausse</title>
+    <meta name="description" content="Combien coûte un appartement à Paris ? Une requête SQL qui s'exécute sans erreur, sur le fichier officiel, donne un nombre faux. Touchez-le pour voir pourquoi." />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#eef2f6" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:title" content="Question ouverte" />
-    <meta property="og:description" content="La requête est correcte. La réponse est fausse." />
+    <meta property="og:description" content="La requête s'exécute sans erreur. La réponse est fausse." />
     <meta property="og:type" content="website" />
   </head>
   <body>
@@ -28,7 +28,7 @@
         <h1 id="question">%question%</h1>
         <button id="number" type="button"><span id="num" data-echo="%number%">%number%</span></button>
         <div class="closed">
-          <p class="claim"><span data-t="claim">La requête est correcte.</span> <span data-t="claim2">La réponse est fausse.</span> <strong data-t="touch">Touchez-la.</strong></p>
+          <p class="claim"><span data-t="claim">La requête s'exécute sans erreur.</span> <span data-t="claim2">La réponse est fausse.</span> <strong data-t="touch">Touchez-la.</strong></p>
           <div class="given">
             <pre class="sql" id="first-sql">%sql%</pre>
             <p class="note" data-t="sqlNote">Moyenne des ventes de 2025, fichier officiel des transactions immobilières (DVF).</p>
@@ -36,6 +36,7 @@
         </div>
         <div class="opened">
           <p id="sum"></p>
+          <p id="median"></p>
           <p id="caption" aria-live="polite"></p>
         </div>
         <div class="opened" id="field-wrap">

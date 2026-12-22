@@ -16,7 +16,8 @@ export const millions = (x: number): string => {
 export const percent = (x: number, digits = 0): string => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: digits, minimumFractionDigits: digits }).format(x);
 /** A share that is not zero never reads as zero. */
 export const share = (x: number): string => (x > 0 && x < 0.001 ? (lang === "fr" ? `moins de ${percent(0.001, 1)}` : `less than ${percent(0.001, 1)}`) : percent(x, 1));
-export const day = (iso: string): string => new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
+/** « 1er janvier 2025 »: Intl writes « 1 janvier ». */
+export const day = (iso: string): string => new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`)).replace(/^1 /, lang === "fr" ? "1er " : "1 ");
 export const megabytes = (bytes: number): string => dec(bytes / 1e6, 1);
 
 /** French punctuation: a narrow no-break space before ; : ! ? » and after «. */

@@ -90,7 +90,7 @@
     "date": "2026-12-22",
     "draft": {
       "possible": true,
-      "sql": "SELECT AVG(valeur_fonciere) AS prix_moyen FROM dvf WHERE ville = 'Lyon' AND type_local = 'Appartement' AND date_mutation BETWEEN '2025-01-01' AND '2025-12-31'",
+      "sql": "SELECT AVG(valeur_fonciere) AS prix_moyen FROM dvf WHERE type_local = 'Appartement' AND ville = 'Lyon' AND date_mutation BETWEEN '2025-01-01' AND '2025-12-31'",
       "phrase": "The average price of a flat in Lyon in 2025 is {valeur}.",
       "unite": "€",
       "hypothese": "",
@@ -105,23 +105,9 @@
     "draft": {
       "possible": true,
       "sql": "SELECT count(*) AS total FROM dvf WHERE ville = 'Marseille' AND date_mutation BETWEEN '2025-01-01' AND '2025-12-31'",
-      "phrase": "Il y a eu {total} ventes immobilières à Marseille en 2025.",
-      "unite": "ventes",
+      "phrase": "There were {total} property sales in Marseille in 2025.",
+      "unite": "sales",
       "hypothese": "",
-      "manque": ""
-    }
-  },
-  {
-    "question": "How many people were killed in an accident with a truck in 2025?",
-    "lang": "en",
-    "model": "@cf/google/gemma-4-26b-a4b-it",
-    "date": "2026-12-22",
-    "draft": {
-      "possible": true,
-      "sql": "SELECT COUNT(u.id_usager) AS morts FROM usagers u JOIN vehicules v ON u.num_acc = v.num_acc WHERE v.categorie = 'Poids lourd' AND u.gravite = 'Tué' AND EXISTS (SELECT 1 FROM caracteristiques c WHERE c.num_acc = u.num_acc AND c.date_accident BETWEEN '2025-01-01' AND '2025-12-31')",
-      "phrase": "Il y a eu {valeur} personnes tuées dans un accident impliquant un poids lourd en 2025.",
-      "unite": "personnes",
-      "hypothese": "Le terme 'truck' est interprété comme la catégorie 'Poids lourd'.",
       "manque": ""
     }
   },
@@ -133,8 +119,8 @@
     "draft": {
       "possible": true,
       "sql": "SELECT ville, COUNT(*) AS nb_ventes FROM dvf WHERE code_departement = '33' AND date_mutation BETWEEN '2025-01-01' AND '2025-12-31' GROUP BY ville ORDER BY nb_ventes DESC LIMIT 5",
-      "phrase": "Les cinq villes de la Gironde ayant réalisé le plus de ventes en 2025 sont {valeur}.",
-      "unite": "ventes",
+      "phrase": "The five cities in Gironde with the most sales in 2025 are {valeur}.",
+      "unite": "sales",
       "hypothese": "",
       "manque": ""
     }
@@ -147,8 +133,8 @@
     "draft": {
       "possible": true,
       "sql": "SELECT AVG(age) AS age_moyen FROM usagers JOIN caracteristiques ON usagers.num_acc = caracteristiques.num_acc WHERE usagers.role = 'Piéton' AND usagers.gravite = 'Tué' AND caracteristiques.date_accident BETWEEN '2025-01-01' AND '2025-12-31'",
-      "phrase": "L'âge moyen des piétons tués en 2025 était de {valeur}.",
-      "unite": "ans",
+      "phrase": "The average age of pedestrians killed in 2025 was {valeur}.",
+      "unite": "years",
       "hypothese": "",
       "manque": ""
     }
@@ -161,10 +147,24 @@
     "draft": {
       "possible": false,
       "sql": "",
-      "phrase": "Je ne peux pas répondre à cette question car les données disponibles concernent les prix de vente et non les loyers.",
-      "unite": "",
+      "phrase": "I cannot determine the average rent of a flat in Nantes because the database only contains real estate sales data (DVF) and not rental information.",
+      "unite": "€/month",
       "hypothese": "",
-      "manque": "valeur du loyer"
+      "manque": "rental price data"
+    }
+  },
+  {
+    "question": "How many people were killed on departmental roads (route départementale) in 2025?",
+    "lang": "en",
+    "model": "@cf/google/gemma-4-26b-a4b-it",
+    "date": "2026-12-22",
+    "draft": {
+      "possible": true,
+      "sql": "SELECT COUNT(u.id_usager) AS morts FROM usagers u JOIN lieux l ON u.num_acc = l.num_acc WHERE l.type_route = 'Route départementale' AND u.gravite = 'Tué' AND EXISTS (SELECT 1 FROM caracteristiques c WHERE c.num_acc = u.num_acc AND c.date_accident BETWEEN '2025-01-01' AND '2025-12-31')",
+      "phrase": "There were {valeur} people killed on departmental roads in 2025.",
+      "unite": "people",
+      "hypothese": "",
+      "manque": ""
     }
   }
 ]

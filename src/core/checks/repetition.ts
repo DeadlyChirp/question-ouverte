@@ -4,7 +4,7 @@
  * Finding the suspects is pure. The probe decides, on the data. The repair rewrites the tree.
  */
 import { DWELLINGS, ENTITIES, UNIT_COLUMNS, tableOf, type Entity, type EntityId } from "../contract/index.ts";
-import { REPEAT_SENSITIVE, aggregatesIn, become, columnsIn, copy, name, parse, placeOf, places, print, selects, type Engine, type Expr, type Node, type Row } from "../sql/ast.ts";
+import { REPEAT_SENSITIVE, aggregatesIn, around, become, columnsIn, copy, name, parse, placeOf, places, print, selects, type Engine, type Expr, type Node, type Row } from "../sql/ast.ts";
 import { groupsOf, origin, type Origin } from "./trace.ts";
 import type { Context, Verdict } from "./types.ts";
 
@@ -136,6 +136,15 @@ export function alone(node: Node, root: Node): Node {
   n.modifiers = [];
   n.having = null;
   n.qualify = null;
+  // Out of its query, a subquery cannot compare with the tables around it: those conditions go, the others stay.
+  const outer = around(node, root).flatMap((o) => places(o, root));
+  if (outer.length && n.where_clause) {
+    const mine = places(node, root);
+    const outside = (e: Expr): boolean => columnsIn(e).some((c) => !placeOf(c, mine) && Boolean(placeOf(c, outer)));
+    const all = n.where_clause.type === "CONJUNCTION_AND" ? n.where_clause.children! : [n.where_clause];
+    const kept = all.filter((e) => !outside(e));
+    n.where_clause = !kept.length ? null : kept.length === 1 ? kept[0] : { ...n.where_clause, children: kept };
+  }
   return n;
 }
 
@@ -151,7 +160,12 @@ export async function repetitionProbe(engine: Engine, s: Suspect, root: Node): P
   n.group_sets = groups.length ? [groups.map((_, i) => i)] : [];
   n.aggregate_handling = "STANDARD_HANDLING";
   const inner = await print(engine, n);
-  return groups.length ? `SELECT sum(lignes) AS lignes, sum(unites) AS unites FROM (${inner})` : inner;
+  if (!groups.length) return inner;
+  // A unit present in two groups counts in both: the number of different units is asked for separately.
+  n.select_list = [named(copy(units), "unites")];
+  n.group_expressions = [];
+  n.group_sets = [];
+  return `SELECT sum(lignes) AS lignes, sum(unites) AS unites, (${await print(engine, n)}) AS differentes FROM (${inner})`;
 }
 
 /** How many units are repeated, and how often. Totals only. */
@@ -197,7 +211,8 @@ export async function checkRepetition(ctx: Context): Promise<{ verdict: Verdict;
     const [r] = await ctx.engine.run(probe);
     const rows = Number(r.lignes ?? 0);
     const units = Number(r.unites ?? 0);
-    const facts = { entity: s.entity.id, kind: s.kind, rows, units, measure: s.from?.column.name ?? null };
+    const different = Number(r.differentes ?? units);
+    const facts = { entity: s.entity.id, kind: s.kind, rows, units: different, shared: units - different, measure: s.from?.column.name ?? null };
     // AVG(DISTINCT price) hides the repetition and loses the sales that have the same price.
     const distinctValue = s.kind === "measure" && s.call.distinct === true;
     if (rows > units || distinctValue) {

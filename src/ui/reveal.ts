@@ -1,5 +1,5 @@
 /** The reveal: the wrong number opens into the lines it was computed from, and falls as the repeated ones land on each other. */
-import { buildMarks, FADE, layout, Ledger, LENGTH, phaseAt, progressAt, readSales, startOf, type Boxes, type Marks, type Sales } from "../core/field.ts";
+import { buildMarks, FADE, layout, Ledger, LENGTH, medianOfSingles, phaseAt, progressAt, readSales, startOf, type Boxes, type Marks, type Sales } from "../core/field.ts";
 import hero from "../data/hero.json";
 import { fetchBytes } from "./engine.ts";
 import { $, euro, whole } from "./lang.ts";
@@ -23,6 +23,7 @@ export class Reveal {
   private readonly tag = $("tag");
   private readonly caption = $("caption");
   private readonly sum = $("sum");
+  private readonly median = $("median");
   private readonly range = $<HTMLInputElement>("time");
   private readonly key = $("key");
   private readonly steps = [...document.querySelectorAll<HTMLButtonElement>("#steps button")];
@@ -30,6 +31,8 @@ export class Reveal {
   private sales!: Sales;
   private marks!: Marks;
   private ledger!: Ledger;
+  /** Median price of the sales left at the end, from the same lines as the average. */
+  private middle = 0;
   private ready: Promise<void> | null = null;
   private a!: Boxes;
   private b!: Boxes;
@@ -74,6 +77,7 @@ export class Reveal {
       this.sales = readSales(bytes.buffer);
       this.marks = buildMarks(this.sales);
       this.ledger = new Ledger(this.sales, this.marks);
+      this.middle = medianOfSingles(this.sales);
       let first = 0;
       let at = 0;
       this.sales.lines.forEach((k, sale) => {
@@ -127,7 +131,7 @@ export class Reveal {
     g.textBaseline = "alphabetic";
     const text = this.num.firstChild as Text;
     const m = g.measureText("0");
-    const base = (rect.height + m.actualBoundingBoxAscent) / 2;
+    const base = (rect.height - parseFloat(style.paddingBottom) + m.actualBoundingBoxAscent) / 2;
     const r = document.createRange();
     for (let i = 0; i < text.length; i++) {
       r.setStart(text, i);
@@ -254,7 +258,9 @@ export class Reveal {
     const key = phase === "gather" ? "end" : phase;
     if (key === this.said) return;
     this.said = key;
-    const [lines, sales, single] = hero.etapes;
+    const [lines, sales, last] = hero.etapes;
+    const single = { ...last, mediane: this.middle };
+    this.median.textContent = key === "end" ? t.reveal.median(this.middle, single.n) : "";
     this.caption.textContent = t.reveal.captions[key as keyof typeof t.reveal.captions]({ lines, sales, single });
   }
 
@@ -319,9 +325,10 @@ export class Reveal {
   }
 
   /** Compares the lines on screen with what DuckDB finds in the published file. */
-  async agrees(rows: { moyenne: unknown; n: unknown }[]): Promise<boolean> {
+  async agrees(rows: { moyenne: unknown; n: unknown; mediane?: unknown }[]): Promise<boolean> {
     await this.prepare();
     const mine = [this.ledger.at(0, 0), this.ledger.at(1, 0), this.ledger.at(1, 1)];
+    if (Math.abs(Number(rows[2].mediane) - this.middle) >= 0.01) return false;
     return rows.every((r, i) => Number(r.n) === mine[i].n && Math.abs(Number(r.moyenne) - mine[i].mean) < 0.01 && Math.abs(mine[i].mean - hero.etapes[i].moyenne) < 0.01);
   }
 }

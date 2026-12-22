@@ -6,7 +6,7 @@ import { diff, pretty } from "../core/pretty.ts";
 import type { Row } from "../core/sql/ast.ts";
 import type { Duck, Progress } from "./engine.ts";
 import { $, dec, el, euro, lang, typo, whole } from "./lang.ts";
-import { modelName, sentence, t } from "./text.ts";
+import { modelName, reason, sentence, t } from "./text.ts";
 
 export interface Stored {
   question: string;
@@ -30,6 +30,8 @@ export class Ask {
     this.ready = ready;
     this.form.addEventListener("submit", (e) => {
       e.preventDefault();
+      // On a phone the keyboard would cover the answer.
+      if (matchMedia("(pointer: coarse)").matches) this.input.blur();
       void this.live(this.input.value.replace(/\s+/g, " ").trim(), stored);
     });
     this.input.addEventListener("input", () => (this.error.textContent = ""));
@@ -40,7 +42,7 @@ export class Ask {
           el("li", null, el("button", { type: "button", click: () => {
             this.input.value = s.question;
             this.error.textContent = "";
-            void this.show(s.question, s.draft, t.ask.stored(modelName(s.model), s.date));
+            void this.show(s.question, s.draft, recorded(s));
           } }, s.question)),
         ),
     );
@@ -50,7 +52,7 @@ export class Ask {
     if (question.replace(/[^\p{L}\p{N}]/gu, "").length < 6) return this.refuse(t.errors.short);
     if (question.length > 300) return this.refuse(t.errors.long);
     const known = stored.find((s) => s.question.toLowerCase() === question.toLowerCase());
-    if (known) return this.show(question, known.draft, t.ask.stored(modelName(known.model), known.date));
+    if (known) return this.show(question, known.draft, recorded(known));
     const turn = this.start(question, t.ask.writing);
     let res: Response;
     try {
@@ -65,7 +67,7 @@ export class Ask {
       const why = body.error === "day" || body.error === "allocation" ? t.errors.day : body.error === "hour" ? t.errors.hour : body.error === "too-short" ? t.errors.short : body.error === "too-long" ? t.errors.long : t.errors.model;
       return this.fail(turn, why);
     }
-    await this.show(question, body.draft, t.ask.written(modelName(body.model ?? "")));
+    await this.show(question, body.draft, (body.draft.possible ? t.ask.written : t.ask.writtenNo)(modelName(body.model ?? "")));
   }
 
   private refuse(message: string): void {
@@ -78,7 +80,8 @@ export class Ask {
     this.answer.hidden = false;
     this.answer.setAttribute("aria-busy", "true");
     this.answer.replaceChildren(el("h3", null, question), el("p.progress", null, message));
-    this.answer.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    // The question goes to the top of the window, so that the figure that comes under it is in sight.
+    this.answer.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
     return turn;
   }
   private tell(turn: number, message: string): void {
@@ -108,7 +111,7 @@ export class Ask {
     this.tell(turn, t.ask.checking);
     let report: Report;
     try {
-      report = await examine(duck, draft.sql, question);
+      report = await examine(duck, draft.sql, question, draft);
     } catch (e) {
       return this.fail(turn, e instanceof Forbidden ? t.errors.guard[e.why] : `${t.errors.run} ${(e as Error).message.split("\n")[0].slice(0, 200)}`, code());
     }
@@ -118,6 +121,7 @@ export class Ask {
   }
 }
 
+const recorded = (s: Stored): string => (s.draft.possible ? t.ask.stored : t.ask.storedNo)(modelName(s.model), s.date);
 const lower = (s: string): string => (/^[A-ZÉÈÀ][a-zéèà]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s) + (/[.!?]$/.test(s) ? "" : ".");
 
 /** A figure with its unit, written the way the language wants it. */
@@ -136,13 +140,17 @@ function result(r: Report, d: Draft): (HTMLElement | string)[] {
   const names = Object.keys(r.rows[0] ?? {}).filter((k) => k !== "_n");
   const blank = !r.rows.length || (r.rows.length === 1 && names.every((k) => r.rows[0][k] === null));
   if (blank) return [el("p.no", null, t.ask.none)];
-  const failed = r.verdicts.some((v) => ["periode", "structure"].includes(v.id) && v.status === "fail");
+  // A failed check: the figure is not an answer. It stays within reach, closed, without the sentence of the model.
+  if (r.withheld) {
+    const rows = r.rows.length === 1 && names.length === 1 ? el("p", null, figure(r.rows[0][names[0]], r.withheld.id === "unite" ? "" : d.unite)) : table(r, names, r.withheld.id === "unite" ? "" : d.unite);
+    return [el("p.no.withheld", null, t.ask.withheld(reason(r.withheld))), el("details", null, el("summary", null, t.ask.rows), rows)];
+  }
   if (r.rows.length === 1 && names.length === 1) {
     const now = figure(r.rows[0][names[0]], d.unite);
     const old = r.askedRows[0] && figure(Object.values(r.askedRows[0])[0], d.unite);
     if (r.repaired && old !== now) out.push(el("p.before", null, `${t.ask.without} `, el("s", null, old)));
     const bare = !d.unite.trim() || isSymbol(d.unite) ? now : figure(r.rows[0][names[0]], "");
-    out.push(el(`p.big${failed ? ".off" : ""}`, null, bare, bare === now ? "" : el("small", null, ` ${d.unite.trim()}`)));
+    out.push(el("p.big", null, bare, bare === now ? "" : el("small", null, ` ${d.unite.trim()}`)));
     const said = phrase(d.phrase, bare, d.unite);
     if (said) out.push(el("p.phrase", null, said));
   } else {
@@ -155,6 +163,7 @@ function result(r: Report, d: Draft): (HTMLElement | string)[] {
     out.push(table(r, names, d.unite));
   }
   if (d.hypothese) out.push(el("p.note", null, `${t.ask.assumption} : ${lower(d.hypothese)}`));
+  if (/\bdvf\b/i.test(r.asked)) out.push(el("p.note", null, t.ask.scopeSales));
   return out;
 }
 
@@ -198,7 +207,7 @@ function checks(list: Verdict[]): HTMLElement {
       el(`li.${v.status}`, null,
         el("p.verdict", null, el("b", null, t.status[v.status]), el("span", null, t.checkNames[v.id])),
         el("div", null, el("p", null, sentence(v)), v.proof?.length ? proof(v.proof, v.facts.entity) : "",
-          v.probe ? el("details", null, el("summary", null, t.ask.proof), el("pre.sql", null, pretty(v.probe))) : ""),
+          v.probe ? el("details", null, el("summary", null, t.ask.proof), el("pre.sql", { tabindex: "0" }, pretty(v.probe))) : ""),
       ))),
   );
 }
@@ -212,10 +221,10 @@ function proof(rows: Row[], entity: unknown): HTMLElement {
 }
 
 function query(r: Report): HTMLElement {
-  if (!r.repaired) return el("section.query", null, el("h4", null, t.ask.sql), el("pre.sql", null, pretty(r.asked)));
+  if (!r.repaired) return el("section.query", null, el("h4", null, t.ask.sql), el("pre.sql", { tabindex: "0" }, pretty(r.asked)));
   const pre = el("pre.sql.diff", { tabindex: "0" });
   for (const l of diff(pretty(r.asked), pretty(r.repaired))) pre.append(el(l.mark === "+" ? "ins" : l.mark === "-" ? "del" : "span", null), "");
   const lines = diff(pretty(r.asked), pretty(r.repaired));
   [...pre.children].forEach((x, i) => (x.textContent = `${lines[i].mark === "-" ? "−" : lines[i].mark} ${lines[i].text}\n`));
-  return el("section.query", null, el("h4", null, t.ask.sqlFixed), pre, el("p.note", null, t.ask.diff));
+  return el("section.query", null, el("h4", null, t.ask.sqlFixed), pre, el("p.note", null, t.ask.diff), /logements_vente/.test(r.repaired) ? el("p.note", null, t.reveal.column) : "");
 }

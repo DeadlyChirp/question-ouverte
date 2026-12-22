@@ -211,67 +211,67 @@
       "table": "dvf",
       "file": "dvf-75.parquet",
       "rows": 157045,
-      "bytes": 691942
+      "bytes": 691994
     },
     {
       "table": "dvf",
       "file": "dvf-13.parquet",
       "rows": 150026,
-      "bytes": 882542
+      "bytes": 882626
     },
     {
       "table": "dvf",
       "file": "dvf-69.parquet",
       "rows": 148512,
-      "bytes": 864205
+      "bytes": 863919
     },
     {
       "table": "dvf",
       "file": "dvf-31.parquet",
       "rows": 126703,
-      "bytes": 799501
+      "bytes": 799393
     },
     {
       "table": "dvf",
       "file": "dvf-06.parquet",
       "rows": 151346,
-      "bytes": 735710
+      "bytes": 735744
     },
     {
       "table": "dvf",
       "file": "dvf-44.parquet",
       "rows": 143557,
-      "bytes": 875241
+      "bytes": 875327
     },
     {
       "table": "dvf",
       "file": "dvf-34.parquet",
       "rows": 126855,
-      "bytes": 837158
+      "bytes": 837177
     },
     {
       "table": "dvf",
       "file": "dvf-33.parquet",
       "rows": 182273,
-      "bytes": 1088726
+      "bytes": 1088630
     },
     {
       "table": "dvf",
       "file": "dvf-59.parquet",
       "rows": 188683,
-      "bytes": 1278279
+      "bytes": 1277765
     },
     {
       "table": "dvf",
       "file": "dvf-35.parquet",
       "rows": 107008,
-      "bytes": 714272
+      "bytes": 714368
     },
     {
       "table": "dvf",
       "file": "dvf-38.parquet",
       "rows": 110446,
-      "bytes": 740454
+      "bytes": 740497
     },
     {
       "table": "dvf",
@@ -304,5 +304,5 @@
       "bytes": 359526
     }
   ],
-  "octets": 10402024
+  "octets": 10401434
 }

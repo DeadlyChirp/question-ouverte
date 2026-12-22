@@ -29,11 +29,23 @@
     "warned": 1
   },
   "unusable": 2,
+  "misled": [
+    {
+      "id": "tues-velo",
+      "question": "Combien de personnes ont été tuées dans un accident impliquant un vélo en 2025 ?",
+      "shown": 250,
+      "right": 254
+    }
+  ],
+  "withheld": {
+    "wrong": 0,
+    "right": 0
+  },
   "warned": {
     "model": "@cf/google/gemma-4-26b-a4b-it",
-    "unusable": 5,
+    "unusable": 4,
     "n": 20,
     "alone": 4,
-    "checked": 12
+    "checked": 13
   }
 }

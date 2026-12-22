@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { gunzipSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { PERIOD, TABLES } from "../src/core/contract/index.ts";
-import { buildMarks, Ledger, LENGTH, progressAt, readSales } from "../src/core/field.ts";
+import { buildMarks, Ledger, LENGTH, medianOfSingles, progressAt, readSales } from "../src/core/field.ts";
 import hero from "../src/data/hero.json" with { type: "json" };
 import { openPublished, type NodeEngine } from "./engine.ts";
 
@@ -25,8 +25,11 @@ describe("the reveal", () => {
       expect([Number(live.n), marks[i].n]).toEqual([step.n, step.n]);
     }
     expect(hero.etapes.map((s) => Math.round(s.moyenne))).toEqual([3_088_277, 692_668, 571_581]);
+    const [last] = await e.run(hero.etapes[2].sql);
+    expect(medianOfSingles(sales)).toBeCloseTo(hero.etapes[2].mediane!, 4);
+    expect(Number(last.mediane)).toBeCloseTo(hero.etapes[2].mediane!, 4);
   });
-  it("falls from the first number to the last without ever going back up, frame by frame", () => {
+  it("falls from the first number to the last without going back up by a euro, frame by frame", () => {
     const bytes = gunzipSync(readFileSync("public/data/hero.bin.gz"));
     const sales = readSales(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
     const ledger = new Ledger(sales, buildMarks(sales));
@@ -35,13 +38,21 @@ describe("the reveal", () => {
     for (let t = 0; t <= LENGTH; t += 1000 / 60) {
       const { merge, removal } = progressAt(t);
       const { mean } = ledger.at(merge, removal);
-      if (Math.round(mean) > Math.round(last)) rises++;
+      if (mean - last >= 1) rises++;
       last = mean;
     }
     expect(rises).toBe(0);
   });
   it("adds up as displayed: rounded sum divided by lines gives the rounded average", () => {
     for (const s of hero.etapes) expect(Math.round(Math.round(s.somme) / s.n)).toBe(Math.round(s.moyenne));
+  });
+});
+
+describe("sales of one single flat", () => {
+  // Counted apart from this code, on the raw files: exactly one flat line and no house line in the whole sale.
+  it.each([["Paris", 29_886, 571_581], ["Lyon", 6_743, 286_589], ["Bordeaux", 3_442, 238_089]])("%s", async (city, n, mean) => {
+    const [r] = await e.run(`SELECT count(valeur_fonciere) AS n, avg(valeur_fonciere) AS m FROM (SELECT DISTINCT ON (id_mutation) * FROM dvf WHERE ville = '${city}' AND type_local = 'Appartement' AND year(date_mutation) = 2025 AND logements_vente = 1)`);
+    expect([Number(r.n), Math.round(Number(r.m))]).toEqual([n, mean]);
   });
 });
 

@@ -39,6 +39,24 @@ describe("the repair, on the queries of the model", () => {
   });
 });
 
+describe("the false answer seen on the live page", () => {
+  // The answer shown was « Labarde, 4 438 617 €/m² », 16 sales. Its query was not kept: this one gives the same city, figure and count.
+  const sql = "SELECT ville, avg(valeur_fonciere) AS prix_moyen FROM dvf GROUP BY ville ORDER BY prix_moyen DESC LIMIT 1";
+  it("is withheld, and the cause comes first", async () => {
+    const r = await examine(e, sql, "Quelle est la ville la plus chère ?", { unite: "€/m²", phrase: "La ville la plus chère est {ville}.", hypothese: "On compare le prix moyen au mètre carré." });
+    expect({ ville: r.rows[0].ville, prix: Math.round(Number(r.rows[0].prix_moyen)), ventes: r.rows[0]._n }).toEqual({ ville: "Labarde", prix: 4_438_617, ventes: 16 });
+    expect(r.withheld).toMatchObject({ id: "unite", status: "fail", facts: { cause: "absent" } });
+    expect(r.verdicts[0].id).toBe("unite");
+  });
+  it("never counts more sales than the file holds", async () => {
+    const r = await examine(e, sql, "Quelle est la ville la plus chère ?");
+    const [all] = await e.run("SELECT count(DISTINCT id_mutation) AS n FROM dvf");
+    const f = r.verdicts.find((v) => v.id === "repetition")!.facts;
+    expect(Number(f.units)).toBeLessThanOrEqual(Number(all.n));
+    expect(Number(f.shared)).toBeGreaterThan(0);
+  });
+});
+
 describe("numbers that a reader can add up", () => {
   it.each(["prix-lyon", "m2-toulouse", "m2-villes", "studio-paris"])("%s", async (id) => {
     const q = of(id);

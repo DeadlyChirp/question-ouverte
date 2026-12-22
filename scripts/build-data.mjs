@@ -20,14 +20,21 @@ const natures = await rows(`SELECT nature_mutation AS nature, count(*)::INT AS l
 await c.run(`CREATE TABLE numero AS
   SELECT m, (row_number() OVER (ORDER BY dep, d, md5(m)))::INT AS id_mutation
   FROM (SELECT id_mutation AS m, any_value(code_departement) AS dep, min(date_mutation) AS d FROM raw WHERE nature_mutation = 'Vente' GROUP BY 1)`);
-// How many homes a sale holds. A house whose land is of two kinds is on two lines: lines are divided by the kinds of land of their parcel.
-// The parcel is needed for that and is not published, so the count is made here.
+// How many homes a sale holds. A house whose land is of two kinds is on two identical lines: identical lines are divided by the
+// kinds of land of their parcel. Lines that differ (surface, rooms, type or lot) are different homes and are never merged.
+// The parcel and the lots are needed for that and are not published, so the count is made here.
 await c.run(`CREATE TABLE logements AS
   WITH p AS (
-    SELECT id_mutation, id_parcelle, count(*) FILTER (WHERE type_local IN ('Appartement', 'Maison')) AS lignes,
+    SELECT id_mutation, id_parcelle,
       count(DISTINCT (coalesce(nature_culture, ''), coalesce(nature_culture_speciale, ''), coalesce(surface_terrain, ''))) AS natures
-    FROM raw WHERE nature_mutation = 'Vente' GROUP BY ALL)
-  SELECT id_mutation AS m, ceil(sum(lignes / natures))::INT AS n FROM p GROUP BY 1`);
+    FROM raw WHERE nature_mutation = 'Vente' GROUP BY ALL),
+  h AS (
+    SELECT id_mutation, id_parcelle, count(*) AS lignes
+    FROM raw WHERE nature_mutation = 'Vente' AND type_local IN ('Appartement', 'Maison')
+    GROUP BY id_mutation, id_parcelle, type_local, surface_reelle_bati, nombre_pieces_principales, adresse_numero, adresse_suffixe,
+      lot1_numero, lot2_numero, lot3_numero, lot4_numero, lot5_numero),
+  n AS (SELECT id_mutation, sum(ceil(h.lignes / p.natures))::INT AS n FROM h JOIN p USING (id_mutation, id_parcelle) GROUP BY 1)
+  SELECT DISTINCT r.id_mutation AS m, coalesce(n.n, 0) AS n FROM raw r LEFT JOIN n USING (id_mutation) WHERE r.nature_mutation = 'Vente'`);
 await c.run(`CREATE TABLE dvf AS SELECT
     n.id_mutation,
     r.date_mutation::DATE AS date_mutation,
@@ -85,7 +92,7 @@ await save("usagers", `SELECT ${id("id_usager")} AS id_usager, ${acc("Num_Acc")}
 const steps = [];
 for (const s of STEPS) {
   const [r] = await rows(s.sql);
-  steps.push({ id: s.id, sql: s.sql, moyenne: r.moyenne, n: Number(r.n), somme: r.somme });
+  steps.push({ id: s.id, sql: s.sql, moyenne: r.moyenne, n: Number(r.n), somme: r.somme, ...(r.mediane === undefined ? {} : { mediane: r.mediane }) });
 }
 const sales = await rows(`SELECT id_mutation, any_value(valeur_fonciere) AS prix, (count(*) FILTER (WHERE type_local = 'Appartement'))::INT AS lignes, any_value(logements_vente) <> 1 AS bloc
   FROM dvf WHERE ville = 'Paris' AND year(date_mutation) = 2025 AND valeur_fonciere IS NOT NULL

@@ -19,6 +19,13 @@ export function readSales(buffer: ArrayBuffer): Sales {
   return { price: new Float64Array(buffer, 8, n), lines: new Uint16Array(buffer, 8 + n * 8, n), block: new Uint8Array(buffer, 8 + n * 10, n) };
 }
 
+/** Median price of the sales of one single home. */
+export function medianOfSingles(s: Sales): number {
+  const p = s.price.filter((_, i) => s.block[i] === 0).sort();
+  const half = p.length >> 1;
+  return p.length % 2 ? p[half] : (p[half - 1] + p[half]) / 2;
+}
+
 export interface Marks {
   /** Number of marks: one per line of the file. */
   n: number;

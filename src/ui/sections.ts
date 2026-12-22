@@ -36,8 +36,18 @@ interface Results {
   unusable: number;
   wrongRefusals: number;
   falseAlarms: { correct: number; changed: number; warned: number };
+  /** Wrong figures that the page shows as answers, because no check sees anything. */
+  misled: { id: string; question: string; shown: number; right: number }[];
   warned?: { model: string; n: number; alone: number; checked: number; unusable: number } | null;
 }
+
+/** Why no check sees it, for the wrong answers known so far. */
+const MISLED: Record<string, { fr: string; en: string }> = {
+  "tues-velo": {
+    fr: "Le modèle a compté les cyclistes tués, pas toutes les personnes tuées dans ces accidents. Rien n'est répété : aucune vérification ne le voit.",
+    en: "The model counted the cyclists killed, not everybody killed in those accidents. Nothing is repeated, so no check sees it.",
+  },
+};
 
 export function evaluation(): HTMLElement[] {
   const r = results as Results;
@@ -56,11 +66,14 @@ export function evaluation(): HTMLElement[] {
         el("tfoot", null, line("Total", total)))),
     el("ul.facts", null,
       el("li", null, F
-        ? `${r.refused.asked} autres questions n'ont pas de réponse dans ces données. Le modèle en a refusé ${r.refused.right} ; pour les autres (${r.refused.asked - r.refused.right}), la requête ne trouve rien et la page le dit. Il a refusé à tort ${r.wrongRefusals || "aucune"} des ${r.answerable} autres.`
-        : `${r.refused.asked} more questions have no answer in these data. The model refused ${r.refused.right}; for the others (${r.refused.asked - r.refused.right}), the query finds nothing and the page says so. It wrongly refused ${r.wrongRefusals || "none"} of the other ${r.answerable}.`),
+        ? `${r.refused.asked} autres questions n'ont pas de réponse dans ces données. Le modèle en a refusé ${r.refused.right} ; pour les autres (${r.refused.asked - r.refused.right}), la requête ne trouve rien et la page le dit. ${r.wrongRefusals ? `Il a refusé à tort ${r.wrongRefusals}` : "Il n'a refusé à tort aucune"} des ${r.answerable} questions du tableau.`
+        : `${r.refused.asked} more questions have no answer in these data. The model refused ${r.refused.right}; for the others (${r.refused.asked - r.refused.right}), the query finds nothing and the page says so. It wrongly refused ${r.wrongRefusals || "none"} of the ${r.answerable} questions in the table.`),
       el("li", null, F
         ? `${r.unusable} requêtes sur ${r.answerable} ne s'exécutent pas : le modèle les a mal écrites. Elles comptent comme fausses, et la page affiche une erreur au lieu d'un nombre.`
         : `${r.unusable} of ${r.answerable} queries do not run, because the model wrote them badly. They count as wrong, and the page shows an error instead of a number.`),
+      ...r.misled.map((m) => el("li", null, F
+        ? `Une réponse fausse est affichée sans alerte, à la question « ${m.question} » : ${whole(m.shown)} au lieu de ${whole(m.right)}. ${MISLED[m.id]?.fr ?? ""}`
+        : `One wrong answer is shown without any alert, to the question "${m.question}": ${whole(m.shown)} instead of ${whole(m.right)}. ${MISLED[m.id]?.en ?? ""}`)),
       el("li", null, F
         ? `Sur les ${r.falseAlarms.correct} requêtes justes du modèle, les vérifications ${r.falseAlarms.changed ? `en ont abîmé ${r.falseAlarms.changed}` : "n'en ont abîmé aucune"}. Elles ont affiché une mise en garde inutile sur ${r.falseAlarms.warned}.`
         : `Of the ${r.falseAlarms.correct} right queries of the model, the checks broke ${r.falseAlarms.changed || "none"}. They showed a needless caution on ${r.falseAlarms.warned}.`),

@@ -104,6 +104,7 @@ describe("the sentence of the model", () => {
     expect(phrase("Le prix est de {prix_moyen} €.", "286 624 €", "€")).toBe("Le prix est de 286 624 €.");
     expect(phrase("Il y a eu {valeur} personnes tuées.", "416", "personnes")).toBe("Il y a eu 416 personnes tuées.");
     expect(phrase("On compte {valeur} à Lyon.", "12", "ventes")).toBe("On compte 12 ventes à Lyon.");
+    expect(phrase("Il y a eu {valeur} cyclistes tués en 2025.", "250", "personnes")).toBe("Il y a eu 250 cyclistes tués en 2025.");
   });
   it("is dropped when a table is the answer and a placeholder is left", () => {
     expect(phrase("Le prix est de {prix_m2} par ville.", null, "€/m²")).toBe("");

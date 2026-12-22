@@ -19,7 +19,7 @@ const engine = await openPublished();
 const truth = new Map<string, Row[]>();
 for (const q of questions) if (q.reference) truth.set(q.id, await engine.run(q.reference));
 
-interface Score { id: string; kind: string; alone: boolean; checked: boolean; refused: boolean; stopped: boolean; warned: boolean; note: string }
+interface Score { id: string; kind: string; alone: boolean; checked: boolean; refused: boolean; stopped: boolean; warned: boolean; withheld: string | null; shown: unknown; note: string }
 
 async function score(file: string): Promise<Score[]> {
   const raw = new Map(lines<Raw>(file).map((r) => [r.id, r]));
@@ -27,7 +27,7 @@ async function score(file: string): Promise<Score[]> {
   for (const q of questions) {
     const r = raw.get(q.id);
     if (!r) continue;
-    const s: Score = { id: q.id, kind: q.kind, alone: false, checked: false, refused: false, stopped: false, warned: false, note: "" };
+    const s: Score = { id: q.id, kind: q.kind, alone: false, checked: false, refused: false, stopped: false, warned: false, withheld: null, shown: null, note: "" };
     out.push(s);
     let d: Draft;
     try {
@@ -50,13 +50,15 @@ async function score(file: string): Promise<Score[]> {
       s.note = `sql: ${(e as Error).message.split("\n")[0].slice(0, 120)}`;
     }
     try {
-      const report = await examine(engine, d.sql, q.question);
+      const report = await examine(engine, d.sql, q.question, d);
+      s.withheld = report.withheld?.id ?? null;
       const rows = report.rows.map((x) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== "_n")));
-      if (q.reference) s.checked = sameResult(truth.get(q.id)!, rows, percent);
-      // An impossible question is handled when a check stops it: wrong period, or nothing found.
-      const period = report.verdicts.find((v) => v.id === "periode")!.status === "fail";
+      // A withheld result is not an answer, even when the figure behind it is right.
+      if (q.reference) s.checked = !s.withheld && sameResult(truth.get(q.id)!, rows, percent);
+      s.shown = Object.values(rows[0] ?? {})[0] ?? null;
+      // An impossible question is handled when a check stops it, or when nothing is found.
       const empty = !rows.length || Object.values(rows[0]).every((v) => v === null);
-      s.stopped = period || empty;
+      s.stopped = s.withheld !== null || empty;
       s.warned = report.verdicts.some((v) => v.status === "warn" || v.status === "fail");
       if (q.kind === "impossible") s.checked = s.stopped;
       s.note ||= `${report.verdicts.filter((v) => !["ok", "skip"].includes(v.status)).map((v) => `${v.id}:${v.status}`).join(" ")} | got ${JSON.stringify(Object.values(rows[0] ?? {})).slice(0, 60)} want ${JSON.stringify(Object.values(truth.get(q.id)?.[0] ?? {})).slice(0, 60)}`;
@@ -78,7 +80,7 @@ for (const f of [name, "gpt-oss-20b", `${name}-warned`]) {
   all[f] = s;
   console.log(`\n== ${f}`);
   console.table(s.map((x) => ({ id: x.id, kind: x.kind, alone: x.alone, checked: x.checked, refused: x.refused, note: x.note.slice(0, 150) })));
-  for (const k of ["piege", "simple", "impossible"]) console.log(k, `alone ${count(s, (x) => x.kind === k && x.alone)}, with checks ${count(s, (x) => x.kind === k && x.checked)}, of ${count(s, (x) => x.kind === k)}`);
+  for (const k of ["piege", "simple", "impossible"]) if (count(s, (x) => x.kind === k)) console.log(k, `alone ${count(s, (x) => x.kind === k && x.alone)}, with checks ${count(s, (x) => x.kind === k && x.checked)}, of ${count(s, (x) => x.kind === k)}`);
   const raw = lines<Raw>(`eval/raw/${f}.jsonl`);
   console.log("neurons per question", (raw.reduce((a, r) => a + r.neurons, 0) / raw.length).toFixed(1), "median ms", raw.map((r) => r.ms).sort((a, b) => a - b)[Math.floor(raw.length / 2)]);
 }
@@ -101,6 +103,9 @@ if (main && process.argv.includes("--write")) {
     wrongRefusals: count(answerable, (x) => x.refused),
     falseAlarms: { correct: right.length, changed: count(right, (x) => !x.checked), warned: count(right, (x) => x.warned) },
     unusable: count(answerable, (x) => /^(stopped|sql|unreadable)/.test(x.note)),
+    // Right for nobody, not stopped by anything: the figure is on the page and it is wrong.
+    misled: answerable.filter((x) => !x.checked && !x.stopped && !x.refused).map((x) => ({ id: x.id, question: questions.find((q) => q.id === x.id)!.question, shown: x.shown, right: Object.values(truth.get(x.id)![0])[0] })),
+    withheld: { wrong: count(answerable, (x) => Boolean(x.withheld) && !x.alone), right: count(right, (x) => Boolean(x.withheld)) },
     warned: warned?.length ? { model: MODEL, unusable: count(warned, (x) => /^(stopped|sql|unreadable)/.test(x.note)), n: warned.length, alone: count(warned, (x) => x.alone), checked: count(warned, (x) => x.checked) } : null,
   }, null, 2) + "\n");
   // The questions offered on the page keep the answer the model gave here.
@@ -120,8 +125,9 @@ if (main && process.argv.includes("--write")) {
     const reference = questions.find((x) => x.id === q.id.replace(/^en-/, ""))!;
     let good = !draft.possible && reference.kind === "impossible";
     if (draft.possible && reference.reference) {
-      const rows = (await examine(engine, draft.sql, q.question)).rows.map((x) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== "_n")));
-      good = sameResult(truth.get(reference.id)!, rows);
+      const report = await examine(engine, draft.sql, q.question, draft);
+      const rows = report.rows.map((x) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== "_n")));
+      good = !report.withheld && sameResult(truth.get(reference.id)!, rows);
       if (!good) console.log("not offered:", q.id, "gives", JSON.stringify(rows.slice(0, 2)), "expected", JSON.stringify(truth.get(reference.id)!.slice(0, 2)));
     }
     if (good) stored.push({ question: q.question, lang: q.lang, model: MODEL, date: r.date, draft });

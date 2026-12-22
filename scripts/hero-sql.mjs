@@ -21,7 +21,7 @@ FROM (
   },
   {
     id: "seuls",
-    sql: `SELECT avg(valeur_fonciere) AS moyenne, count(valeur_fonciere) AS n, sum(valeur_fonciere) AS somme
+    sql: `SELECT avg(valeur_fonciere) AS moyenne, median(valeur_fonciere) AS mediane, count(valeur_fonciere) AS n, sum(valeur_fonciere) AS somme
 FROM (
   SELECT DISTINCT ON (id_mutation) *
   FROM dvf

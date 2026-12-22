@@ -16,13 +16,24 @@ async function open(page: Page, path = "/"): Promise<{ problems: string[]; outsi
 }
 const digits = (s: string | null): number => Number((s ?? "").replace(/[^\d]/g, ""));
 const [lines, sales, single] = hero.etapes.map((e) => Math.round(e.moyenne));
+const median = Math.round(hero.etapes[2].mediane!);
 const answer = (page: Page) => page.locator("#answer[aria-busy=false]");
 const stored = list as Stored[];
 const french = stored.filter((s) => s.lang === "fr");
 
+/** Answers the next live question with this query, as if the model had written it. */
+async function modelSays(page: Page, draft: Partial<Stored["draft"]>): Promise<void> {
+  await page.unroute("**/api/**");
+  await page.route("**/api/sql", (r) => r.fulfill({ json: { model: "test", draft: { possible: true, sql: "", phrase: "", unite: "", hypothese: "", manque: "", ...draft } } }));
+}
+const sideways = (page: Page): Promise<number> => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
 test("the number opens, falls and ends at the right value, and DuckDB agrees", async ({ page }) => {
   const seen = await open(page);
   expect(digits(await page.textContent("#num"))).toBe(lines);
+  // The line under the opening says that the number was found again, without giving the next ones away.
+  await expect(page.locator("#live")).toHaveAttribute("data-state", "ok");
+  expect(digits(await page.textContent("#live"))).toBe(0);
   await page.click("#number");
   const values: number[] = [];
   await expect
@@ -33,7 +44,10 @@ test("the number opens, falls and ends at the right value, and DuckDB agrees", a
     .toBe(single);
   for (let i = 1; i < values.length; i++) expect(values[i]).toBeLessThanOrEqual(values[i - 1]);
   expect(new Set(values).size).toBeGreaterThan(8);
-  await expect(page.locator("#live")).toHaveAttribute("data-state", "ok");
+  // The median comes with the last caption, once the last sale has left.
+  await expect.poll(async () => digits((await page.textContent("#median"))!.split(":")[1] ?? "")).toBe(median);
+  const said = (await page.textContent("#live"))!.replace(/\s/g, "");
+  for (const n of [lines, sales, single, median]) expect(said).toContain(String(n));
   expect(seen).toEqual({ problems: [], outside: [] });
 });
 
@@ -113,3 +127,105 @@ test("reduced motion shows the three moments without a film", async ({ page }) =
   await page.locator("#steps button").nth(2).click();
   expect(digits(await page.textContent("#num"))).toBe(single);
 });
+
+/** The query that gave « Labarde, 4 438 617 €/m² » on the live page. */
+const LABARDE = {
+  sql: "SELECT ville, avg(valeur_fonciere) AS prix_moyen FROM dvf GROUP BY ville ORDER BY prix_moyen DESC LIMIT 1",
+  unite: "€/m²",
+  phrase: "La ville la plus chère est {ville}.",
+  hypothese: "On compare le prix moyen au mètre carré.",
+};
+
+test("a result with a failed check is withheld: no figure, no table, the reason first", async ({ page }) => {
+  await open(page);
+  await modelSays(page, LABARDE);
+  await page.fill("#q", "Quelle est la ville la plus chère ?");
+  await page.keyboard.press("Enter");
+  await expect(answer(page).locator(".withheld")).toContainText("ne divise aucun prix par une surface");
+  await expect(answer(page).locator(".big, .phrase, .before")).toHaveCount(0);
+  const rows = answer(page).locator("table", { hasText: "Labarde" });
+  await expect(rows).toBeHidden();
+  await expect(answer(page).locator(".checks li").first()).toHaveClass("fail");
+  await answer(page).locator("> details > summary").click();
+  await expect(rows).toBeVisible();
+  // The unit that was wrong is not written next to the figure.
+  await expect(rows.locator("tbody")).not.toContainText("m²");
+});
+
+for (const [width, height] of [[1280, 800], [375, 812]] as const)
+  test(`the corrected number is in sight after a question, at ${width} x ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    const place = () =>
+      page.evaluate(() => {
+        const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+        return { heading: Math.round(box("#answer h3").top), top: box("#answer .big").top, bottom: box("#answer .big").bottom };
+      });
+    for (const q of [french[0], french[2]]) {
+      await page.getByRole("button", { name: q.question }).click();
+      await expect(answer(page).locator("h3")).toHaveText(q.question);
+      await expect(answer(page).locator(".big")).toBeVisible();
+      // The page glides there: wait until it has stopped.
+      await expect.poll(async () => (await place()).heading, { timeout: 10_000 }).toBeLessThan(80);
+      const p = await place();
+      expect(p.heading).toBeGreaterThanOrEqual(0);
+      expect(p.top).toBeGreaterThan(p.heading);
+      expect(p.bottom).toBeLessThanOrEqual(height);
+    }
+  });
+
+test("reduced motion goes to the answer at once", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  const top = await page.getByRole("button", { name: french[0].question }).evaluate((b: HTMLButtonElement) => {
+    b.click();
+    return document.querySelector("#answer h3")!.getBoundingClientRect().top;
+  });
+  expect(top).toBeGreaterThanOrEqual(0);
+  expect(top).toBeLessThan(80);
+});
+
+for (const width of [375, 1280])
+  test(`nothing overflows with every panel open, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page);
+    await page.click("#number");
+    for (const q of french.filter((s) => s.draft.possible)) {
+      await page.getByRole("button", { name: q.question }).click();
+      await expect(answer(page).locator("h3")).toHaveText(q.question);
+      await expect(answer(page).locator(".checks")).toBeVisible();
+      await page.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
+      expect(await sideways(page)).toBeLessThanOrEqual(0);
+      const [checks, query] = await page.evaluate(() => [Math.max(...[...document.querySelectorAll(".checks pre")].map((x) => x.getBoundingClientRect().right)), document.querySelector(".query")!.getBoundingClientRect().left]);
+      if (width >= 1100) expect(checks).toBeLessThanOrEqual(query);
+    }
+  });
+
+for (const lang of ["fr", "en"])
+  test(`the opening number touches nothing and fits, in ${lang}`, async ({ page }) => {
+    for (const width of [320, 375, 768, 1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await open(page, `/?lang=${lang}`);
+      await page.evaluate(() => document.fonts.ready);
+      const r = await page.evaluate(() => {
+        const num = document.getElementById("num")!;
+        const style = getComputedStyle(num);
+        const size = parseFloat(style.fontSize);
+        const text = document.createRange();
+        text.selectNodeContents(num);
+        const right = text.getBoundingClientRect().right + 0.056 * size;
+        // Lowest ink: the base line, what the commas have below it, and the shift of the red prints.
+        const g = document.createElement("canvas").getContext("2d")!;
+        g.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const mark = document.createElement("span");
+        mark.style.cssText = "display:inline-block;width:0;height:0";
+        num.append(mark);
+        const low = mark.getBoundingClientRect().bottom + g.measureText(num.textContent!).actualBoundingBoxDescent + 0.056 * size;
+        mark.remove();
+        return { room: document.documentElement.clientWidth - right, gap: document.querySelector(".closed")!.getBoundingClientRect().top - low };
+      });
+      expect.soft(r.room, `right edge at ${width}`).toBeGreaterThanOrEqual(0);
+      expect.soft(r.gap, `below the number at ${width}`).toBeGreaterThanOrEqual(0);
+      expect.soft(await sideways(page), `sideways at ${width}`).toBeLessThanOrEqual(0);
+    }
+  });

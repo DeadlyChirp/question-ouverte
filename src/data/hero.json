@@ -5,9 +5,9 @@
     {
       "id": "lignes",
       "sql": "SELECT avg(valeur_fonciere) AS moyenne, count(valeur_fonciere) AS n, sum(valeur_fonciere) AS somme\nFROM dvf\nWHERE ville = 'Paris'\n  AND type_local = 'Appartement'\n  AND year(date_mutation) = 2025",
-      "moyenne": 3088276.8016911936,
+      "moyenne": 3088276.8016911945,
       "n": 37033,
-      "somme": 114368154797.02997
+      "somme": 114368154797.03
     },
     {
       "id": "ventes",
@@ -18,10 +18,11 @@
     },
     {
       "id": "seuls",
-      "sql": "SELECT avg(valeur_fonciere) AS moyenne, count(valeur_fonciere) AS n, sum(valeur_fonciere) AS somme\nFROM (\n  SELECT DISTINCT ON (id_mutation) *\n  FROM dvf\n  WHERE ville = 'Paris'\n    AND type_local = 'Appartement'\n    AND year(date_mutation) = 2025\n    AND logements_vente = 1\n)",
-      "moyenne": 571580.5571709162,
+      "sql": "SELECT avg(valeur_fonciere) AS moyenne, median(valeur_fonciere) AS mediane, count(valeur_fonciere) AS n, sum(valeur_fonciere) AS somme\nFROM (\n  SELECT DISTINCT ON (id_mutation) *\n  FROM dvf\n  WHERE ville = 'Paris'\n    AND type_local = 'Appartement'\n    AND year(date_mutation) = 2025\n    AND logements_vente = 1\n)",
+      "moyenne": 571580.5571709161,
       "n": 29886,
-      "somme": 17082256531.610003
+      "somme": 17082256531.61,
+      "mediane": 390000
     }
   ],
   "exemple": {

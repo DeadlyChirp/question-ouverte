@@ -19,10 +19,10 @@ for (const node of document.querySelectorAll<HTMLElement>("[data-t]")) {
 }
 for (const a of document.querySelectorAll<HTMLAnchorElement>("[data-lang]")) if (a.dataset.lang === lang) a.setAttribute("aria-current", "true");
 $("question").textContent = t.question;
-const steps = { lines: hero.etapes[0], sales: hero.etapes[1], single: hero.etapes[2] };
+const steps = { lines: hero.etapes[0], sales: hero.etapes[1], single: { ...hero.etapes[2], mediane: hero.etapes[2].mediane! } };
 document.querySelectorAll("#steps button").forEach((b, i) => (b.textContent = t.reveal.steps(steps)[i]));
 $("time").setAttribute("aria-label", t.reveal.slider);
-$("query-list").append(...hero.etapes.map((e, i) => el("div", null, el("h3", null, t.reveal.queryNames[i]), el("pre.sql", null, e.sql))));
+$("query-list").append(...hero.etapes.map((e, i) => el("div", null, el("h3", null, t.reveal.queryNames[i]), el("pre.sql", { tabindex: "0" }, e.sql), /logements_vente/.test(e.sql) ? el("p.note", null, t.reveal.column) : "")));
 const [before, after] = t.foot.split("{name}");
 $("foot").append(before, el("a", { href: "https://portfolio.longtang.workers.dev", rel: "author" }, "Thanh Long Tang"), after);
 $("contract").append(...contract());
@@ -63,9 +63,12 @@ async function prove(): Promise<void> {
     live.textContent = `${t.live.before(hero.calculeLe)} ${t.live.data}`;
     await duck.load(["dvf-75"]);
     const rows = [];
-    for (const e of hero.etapes) rows.push((await duck.run(e.sql))[0] as { moyenne: unknown; n: unknown });
+    for (const e of hero.etapes) rows.push((await duck.run(e.sql))[0] as { moyenne: unknown; n: unknown; mediane?: unknown });
     const same = await reveal.agrees(rows);
-    live.textContent = same ? t.live.ok(steps) : t.live.off;
+    // The three numbers are the reveal: they are not written here before the visitor has touched the first one.
+    const say = (): void => void (live.textContent = !same ? t.live.off : $("hero").classList.contains("open") ? t.live.ok(steps) : t.live.same);
+    say();
+    document.addEventListener("opened", say, { once: true });
     live.dataset.state = same ? "ok" : "off";
   } catch {
     live.textContent = t.live.failed;

@@ -1,6 +1,6 @@
 /** Decides whether a query written by a model may run in the visitor's browser. Works from a closed list: what is not named here is refused. */
 import { tableOf } from "../contract/index.ts";
-import { aggregatesIn, columnsIn, eachExpr, expressionsOf, flat, isAggregated, name, outputs, parse, places, placeOf, selects, type Engine, type Expr, type Node } from "./ast.ts";
+import { aggregatesIn, around, columnsIn, eachExpr, expressionsOf, flat, isAggregated, name, outputs, parse, places, placeOf, selects, type Engine, type Expr, type Node } from "./ast.ts";
 
 export type Refusal = "syntax" | "table" | "function" | "column" | "listing";
 export class Forbidden extends Error {
@@ -40,10 +40,12 @@ export async function guard(engine: Engine, sql: string): Promise<Node> {
         if ((x.class === "FUNCTION" || x.class === "WINDOW") && !FUNCTIONS.has(name(x))) throw new Forbidden("function", name(x));
       });
       // A bare column that none of the known tables has: caught here, with its name, instead of an engine message.
-      if (from.length && from.every((p) => p.table))
+      // A subquery inside an expression also sees the tables of the queries around it.
+      const seen = [...from, ...around(n, root).flatMap((o) => places(o, root))];
+      if (from.length && seen.every((p) => p.table))
         for (const ref of columnsIn(e)) {
           const label = ref.column_names![ref.column_names!.length - 1].toLowerCase();
-          if (!placeOf(ref, from)?.place.table?.columns.some((c) => c.name === label) && !outputs(n).has(label)) throw new Forbidden("column", ref.column_names!.join("."));
+          if (!placeOf(ref, seen)?.place.table?.columns.some((c) => c.name === label) && !outputs(n).has(label)) throw new Forbidden("column", ref.column_names!.join("."));
         }
     }
   }

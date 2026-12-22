@@ -225,3 +225,12 @@ export function become(target: Expr, source: Expr): void {
   Object.assign(target, copy(source));
   target.alias = alias ?? "";
 }
+
+/** The queries that hold this one inside one of their expressions: EXISTS (...), IN (...), (SELECT ...). */
+export function around(node: Node, root: Node): Node[] {
+  return selects(root).filter((outer) => {
+    let holds = false;
+    for (const e of expressionsOf(outer)) eachExpr(e, (x) => void (holds ||= Boolean(x.subquery && selects(x.subquery.node).includes(node))));
+    return holds;
+  });
+}

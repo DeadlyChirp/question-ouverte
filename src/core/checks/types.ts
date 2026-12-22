@@ -1,7 +1,7 @@
 import type { EntityId, Measure } from "../contract/index.ts";
 import type { Engine, Node, Row } from "../sql/ast.ts";
 
-export type CheckId = "repetition" | "partage" | "perdues" | "taille" | "extremes" | "periode" | "grandeur" | "structure";
+export type CheckId = "repetition" | "partage" | "perdues" | "taille" | "extremes" | "periode" | "grandeur" | "structure" | "unite";
 /** `repaired`: the check failed, the query was corrected and the check passes on the corrected query. */
 export type Status = "ok" | "repaired" | "warn" | "fail" | "skip";
 
@@ -20,6 +20,14 @@ export interface Context {
   root: Node;
   /** Lower case, accents removed. */
   question: string;
+  /** What the model says about its own result. The reader sees it, so it is checked too. */
+  said?: Said;
+}
+
+export interface Said {
+  unite?: string;
+  phrase?: string;
+  hypothese?: string;
 }
 
 export interface MeasureUse {
