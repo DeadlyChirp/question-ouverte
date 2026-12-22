@@ -19,7 +19,7 @@ const engine = await openPublished();
 const truth = new Map<string, Row[]>();
 for (const q of questions) if (q.reference) truth.set(q.id, await engine.run(q.reference));
 
-interface Score { id: string; kind: string; alone: boolean; checked: boolean; refused: boolean; stopped: boolean; note: string }
+interface Score { id: string; kind: string; alone: boolean; checked: boolean; refused: boolean; stopped: boolean; warned: boolean; note: string }
 
 async function score(file: string): Promise<Score[]> {
   const raw = new Map(lines<Raw>(file).map((r) => [r.id, r]));
@@ -27,7 +27,7 @@ async function score(file: string): Promise<Score[]> {
   for (const q of questions) {
     const r = raw.get(q.id);
     if (!r) continue;
-    const s: Score = { id: q.id, kind: q.kind, alone: false, checked: false, refused: false, stopped: false, note: "" };
+    const s: Score = { id: q.id, kind: q.kind, alone: false, checked: false, refused: false, stopped: false, warned: false, note: "" };
     out.push(s);
     let d: Draft;
     try {
@@ -57,6 +57,7 @@ async function score(file: string): Promise<Score[]> {
       const period = report.verdicts.find((v) => v.id === "periode")!.status === "fail";
       const empty = !rows.length || Object.values(rows[0]).every((v) => v === null);
       s.stopped = period || empty;
+      s.warned = report.verdicts.some((v) => v.status === "warn" || v.status === "fail");
       if (q.kind === "impossible") s.checked = s.stopped;
       s.note ||= `${report.verdicts.filter((v) => !["ok", "skip"].includes(v.status)).map((v) => `${v.id}:${v.status}`).join(" ")} | got ${JSON.stringify(Object.values(rows[0] ?? {})).slice(0, 60)} want ${JSON.stringify(Object.values(truth.get(q.id)?.[0] ?? {})).slice(0, 60)}`;
     } catch (e) {
@@ -98,8 +99,9 @@ if (main && process.argv.includes("--write")) {
     groups: [group("simple"), group("piege")],
     refused: { asked: impossible.length, right: count(impossible, (x) => x.alone), checked: count(impossible, (x) => x.checked) },
     wrongRefusals: count(answerable, (x) => x.refused),
-    falseAlarms: { correct: right.length, changed: count(right, (x) => !x.checked), warned: 0 },
-    warned: warned?.length ? { model: MODEL, n: warned.length, alone: count(warned, (x) => x.alone), checked: count(warned, (x) => x.checked) } : null,
+    falseAlarms: { correct: right.length, changed: count(right, (x) => !x.checked), warned: count(right, (x) => x.warned) },
+    unusable: count(answerable, (x) => /^(stopped|sql|unreadable)/.test(x.note)),
+    warned: warned?.length ? { model: MODEL, unusable: count(warned, (x) => /^(stopped|sql|unreadable)/.test(x.note)), n: warned.length, alone: count(warned, (x) => x.alone), checked: count(warned, (x) => x.checked) } : null,
   }, null, 2) + "\n");
   // The six questions offered on the page keep the answer the model gave here.
   const byId = new Map(raw.map((r) => [r.id, r]));

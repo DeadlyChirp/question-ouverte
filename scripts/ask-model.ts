@@ -26,7 +26,7 @@ for (const q of lines(file)) {
   if (spent.total > HARD_STOP) throw new Error(`stopped: ${spent.total.toFixed(0)} neurons spent`);
   const input = modelInput(model, messages(String(q.question), warned));
   const at = Date.now();
-  const res = await fetch("http://127.0.0.1:5184/", { method: "POST", body: JSON.stringify({ model, input }) });
+  const res = await fetch("http://localhost:5184/lab", { method: "POST", body: JSON.stringify({ model, input }) });
   const raw = (await res.json()) as Record<string, unknown>;
   if (raw.failed) {
     console.error(q.id, raw.failed);

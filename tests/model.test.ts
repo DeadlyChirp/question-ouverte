@@ -34,7 +34,7 @@ describe("the Worker", () => {
     const { d, ledger, now, calls } = deps();
     const r = await handle(post("Combien de voies ?"), d);
     expect(await r.json()).toMatchObject({ draft: { sql: good.sql } });
-    expect(ledger.spentToday(now)).toBeCloseTo((1000 * 4625 + 100 * 30475) / 1e6, 6);
+    expect(ledger.spentToday(now)).toBeCloseTo((1000 * 9091 + 100 * 27273) / 1e6, 6);
     await handle(post("combien de  voies ?"), d);
     expect(calls()).toBe(1);
   });

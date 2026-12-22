@@ -5,5 +5,7 @@
   "main": "index.ts",
   "account_id": "YOUR_CLOUDFLARE_ACCOUNT_ID",
   "compatibility_date": "2026-12-01",
+  // The built page is served too, so that one local server is enough for the evaluation and for the screenshots.
+  "assets": { "directory": "../../dist", "run_worker_first": ["/lab"] },
   "ai": { "binding": "AI", "remote": true }
 }

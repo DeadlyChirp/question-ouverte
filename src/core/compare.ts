@@ -10,7 +10,9 @@ const close = (a: unknown, b: unknown, percent: boolean): boolean => {
 };
 const key = (v: unknown): string => {
   const month = typeof v === "string" ? /^(\d{4})-(\d{2})(-01.*)?$/.exec(v) : null;
-  return month ? String(Number(month[2])) : String(v);
+  if (month) return String(Number(month[2]));
+  // strftime gives the month as "01".
+  return typeof v === "string" && /^0\d$/.test(v) ? String(Number(v)) : String(v);
 };
 
 export function sameResult(reference: Row[], got: Row[], percent = false): boolean {

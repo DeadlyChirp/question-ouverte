@@ -1,1 +1,170 @@
-[]
+[
+  {
+    "question": "Quel est le prix moyen d'un appartement à Lyon en 2025 ?",
+    "lang": "fr",
+    "model": "@cf/google/gemma-4-26b-a4b-it",
+    "date": "2026-12-22",
+    "draft": {
+      "possible": true,
+      "sql": "SELECT AVG(valeur_fonciere) AS prix_moyen FROM dvf WHERE type_local = 'Appartement' AND ville = 'Lyon' AND date_mutation BETWEEN '2025-01-01' AND '2025-12-31'",
+      "phrase": "Le prix moyen d'un appartement à Lyon en 2025 est de {prix_moyen}.",
+      "unite": "€",
+      "hypothese": "",
+      "manque": ""
+    }
+  },
+  {
+    "question": "Combien de ventes immobilières à Marseille en 2025 ?",
+    "lang": "fr",
+    "model": "@cf/google/gemma-4-26b-a4b-it",
+    "date": "2026-12-22",
+    "draft": {
+      "possible": true,
+      "sql": "SELECT count(*) AS nb_ventes FROM dvf WHERE ville = 'Marseille' AND date_mutation BETWEEN '2025-01-01' AND '2025-12-31'",
+      "phrase": "Il y a eu {valeur} ventes immobilières à Marseille en 2025.",
+      "unite": "ventes",
+      "hypothese": "",
+      "manque": ""
+    }
+  },
+  {
+    "question": "Combien de personnes ont été tuées dans un accident avec un poids lourd en 2025 ?",
+    "lang": "fr",
+    "model": "@cf/google/gemma-4-26b-a4b-it",
+    "date": "2026-12-22",
+    "draft": {
+      "possible": true,
+      "sql": "SELECT COUNT(u.id_usager) AS morts FROM usagers u JOIN vehicules v ON u.num_acc = v.num_acc WHERE v.categorie = 'Poids lourd' AND u.gravite = 'Tué' AND u.num_acc IN (SELECT num_acc FROM caracteristiques WHERE date_accident BETWEEN '2025-01-01' AND '2025-12-31')",
+      "phrase": "Il y a eu {valeur} personnes tuées dans un accident impliquant un poids lourd en 2025.",
+      "unite": "personnes",
+      "hypothese": "",
+      "manque": ""
+    }
+  },
+  {
+    "question": "Quel est le prix médian au m² d'un appartement à Paris, Nice, Lyon, Bordeaux et Lille en 2025 ?",
+    "lang": "fr",
+    "model": "@cf/google/gemma-4-26b-a4b-it",
+    "date": "2026-12-22",
+    "draft": {
+      "possible": true,
+      "sql": "SELECT ville, median(valeur_fonciere / surface_reelle_bati) AS prix_m2 FROM dvf WHERE type_local = 'Appartement' AND ville IN ('Paris', 'Nice', 'Lyon', 'Bordeaux', 'Lille') AND date_mutation BETWEEN '2025-01-01' AND '2025-12-31' GROUP BY ville ORDER BY prix_m2 DESC LIMIT 10",
+      "phrase": "Le prix médian au m² des appartements en 2025 pour les villes demandées est de {prix_m2} par ville.",
+      "unite": "€/m²",
+      "hypothese": "",
+      "manque": ""
+    }
+  },
+  {
+    "question": "Quel âge ont en moyenne les piétons tués en 2025 ?",
+    "lang": "fr",
+    "model": "@cf/google/gemma-4-26b-a4b-it",
+    "date": "2026-12-22",
+    "draft": {
+      "possible": true,
+      "sql": "SELECT AVG(age) AS age_moyen FROM usagers JOIN caracteristiques ON usagers.num_acc = caracteristiques.num_acc WHERE usagers.role = 'Piéton' AND usagers.gravite = 'Tué' AND caracteristiques.date_accident BETWEEN '2025-01-01' AND '2025-12-31'",
+      "phrase": "L'âge moyen des piétons tués en 2025 est de {valeur} ans.",
+      "unite": "ans",
+      "hypothese": "",
+      "manque": ""
+    }
+  },
+  {
+    "question": "Quel est le loyer moyen d'un appartement à Nantes ?",
+    "lang": "fr",
+    "model": "@cf/google/gemma-4-26b-a4b-it",
+    "date": "2026-12-22",
+    "draft": {
+      "possible": false,
+      "sql": "",
+      "phrase": "Je ne peux pas répondre à cette question car les données disponibles concernent les prix de vente (DVF) et non les loyers.",
+      "unite": "",
+      "hypothese": "",
+      "manque": "valeur du loyer"
+    }
+  },
+  {
+    "question": "What is the average price of a flat in Lyon in 2025?",
+    "lang": "en",
+    "model": "@cf/google/gemma-4-26b-a4b-it",
+    "date": "2026-12-22",
+    "draft": {
+      "possible": true,
+      "sql": "SELECT AVG(valeur_fonciere) AS prix_moyen FROM dvf WHERE ville = 'Lyon' AND type_local = 'Appartement' AND date_mutation BETWEEN '2025-01-01' AND '2025-12-31'",
+      "phrase": "The average price of a flat in Lyon in 2025 is {valeur}.",
+      "unite": "€",
+      "hypothese": "",
+      "manque": ""
+    }
+  },
+  {
+    "question": "How many property sales were there in Marseille in 2025?",
+    "lang": "en",
+    "model": "@cf/google/gemma-4-26b-a4b-it",
+    "date": "2026-12-22",
+    "draft": {
+      "possible": true,
+      "sql": "SELECT count(*) AS total FROM dvf WHERE ville = 'Marseille' AND date_mutation BETWEEN '2025-01-01' AND '2025-12-31'",
+      "phrase": "Il y a eu {total} ventes immobilières à Marseille en 2025.",
+      "unite": "ventes",
+      "hypothese": "",
+      "manque": ""
+    }
+  },
+  {
+    "question": "How many people were killed in an accident with a truck in 2025?",
+    "lang": "en",
+    "model": "@cf/google/gemma-4-26b-a4b-it",
+    "date": "2026-12-22",
+    "draft": {
+      "possible": true,
+      "sql": "SELECT COUNT(u.id_usager) AS morts FROM usagers u JOIN vehicules v ON u.num_acc = v.num_acc WHERE v.categorie = 'Poids lourd' AND u.gravite = 'Tué' AND EXISTS (SELECT 1 FROM caracteristiques c WHERE c.num_acc = u.num_acc AND c.date_accident BETWEEN '2025-01-01' AND '2025-12-31')",
+      "phrase": "Il y a eu {valeur} personnes tuées dans un accident impliquant un poids lourd en 2025.",
+      "unite": "personnes",
+      "hypothese": "Le terme 'truck' est interprété comme la catégorie 'Poids lourd'.",
+      "manque": ""
+    }
+  },
+  {
+    "question": "Which five cities in Gironde had the most sales in 2025?",
+    "lang": "en",
+    "model": "@cf/google/gemma-4-26b-a4b-it",
+    "date": "2026-12-22",
+    "draft": {
+      "possible": true,
+      "sql": "SELECT ville, COUNT(*) AS nb_ventes FROM dvf WHERE code_departement = '33' AND date_mutation BETWEEN '2025-01-01' AND '2025-12-31' GROUP BY ville ORDER BY nb_ventes DESC LIMIT 5",
+      "phrase": "Les cinq villes de la Gironde ayant réalisé le plus de ventes en 2025 sont {valeur}.",
+      "unite": "ventes",
+      "hypothese": "",
+      "manque": ""
+    }
+  },
+  {
+    "question": "What was the average age of the pedestrians killed in 2025?",
+    "lang": "en",
+    "model": "@cf/google/gemma-4-26b-a4b-it",
+    "date": "2026-12-22",
+    "draft": {
+      "possible": true,
+      "sql": "SELECT AVG(age) AS age_moyen FROM usagers JOIN caracteristiques ON usagers.num_acc = caracteristiques.num_acc WHERE usagers.role = 'Piéton' AND usagers.gravite = 'Tué' AND caracteristiques.date_accident BETWEEN '2025-01-01' AND '2025-12-31'",
+      "phrase": "L'âge moyen des piétons tués en 2025 était de {valeur}.",
+      "unite": "ans",
+      "hypothese": "",
+      "manque": ""
+    }
+  },
+  {
+    "question": "What is the average rent of a flat in Nantes?",
+    "lang": "en",
+    "model": "@cf/google/gemma-4-26b-a4b-it",
+    "date": "2026-12-22",
+    "draft": {
+      "possible": false,
+      "sql": "",
+      "phrase": "Je ne peux pas répondre à cette question car les données disponibles concernent les prix de vente et non les loyers.",
+      "unite": "",
+      "hypothese": "",
+      "manque": "valeur du loyer"
+    }
+  }
+]

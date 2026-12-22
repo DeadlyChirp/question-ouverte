@@ -17,7 +17,7 @@ export interface Stored {
 /** Gives an engine with every table loaded. */
 export type Ready = (onEngine: Progress, onData: Progress) => Promise<Duck>;
 
-const LABEL: Record<string, string> = { "@cf/qwen/qwen3-30b-a3b-fp8": "Qwen3 30B", "@cf/openai/gpt-oss-20b": "gpt-oss 20B" };
+const LABEL: Record<string, string> = { "@cf/google/gemma-4-26b-a4b-it": "Gemma 4 26B", "@cf/openai/gpt-oss-20b": "gpt-oss 20B" };
 const modelName = (id: string): string => LABEL[id] ?? id;
 
 export class Ask {

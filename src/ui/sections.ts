@@ -32,10 +32,11 @@ interface Results {
   questions: number;
   answerable: number;
   groups: Group[];
-  refused: { asked: number; right: number };
+  refused: { asked: number; right: number; checked: number };
+  unusable: number;
   wrongRefusals: number;
   falseAlarms: { correct: number; changed: number; warned: number };
-  warned?: { model: string; n: number; alone: number; checked: number } | null;
+  warned?: { model: string; n: number; alone: number; checked: number; unusable: number } | null;
 }
 
 export function evaluation(): HTMLElement[] {
@@ -46,8 +47,8 @@ export function evaluation(): HTMLElement[] {
   const line = (label: string, g: { n: number; alone: number; checked: number }): HTMLElement => el("tr", null, el("th", { scope: "row" }, label), el("td.n", null, whole(g.n)), el("td.n", null, whole(g.alone)), el("td.n", null, whole(g.checked)));
   return [
     el("p.lead", null, F
-      ? `${r.questions} questions écrites pour ce projet, avec une requête de référence relue à la main. Une réponse est juste quand son résultat est celui de la référence. Modèle : ${r.model.split("/").pop()}, le ${day(r.date)}.`
-      : `${r.questions} questions written for this project, each with a reference query reviewed by hand. An answer is right when its result is the result of the reference. Model: ${r.model.split("/").pop()}, on ${day(r.date)}.`),
+      ? `${r.questions} questions écrites pour ce projet, avec une requête de référence, avant de lancer le modèle. Une réponse est juste quand son résultat est celui de la référence. Modèle : ${r.model.split("/").pop()}, le ${day(r.date)}.`
+      : `${r.questions} questions written for this project, each with a reference query, before the model was run. An answer is right when its result is the result of the reference. Model: ${r.model.split("/").pop()}, on ${day(r.date)}.`),
     el("div.scroll", { tabindex: "0", role: "region", "aria-label": t.evaluation.title },
       el("table.measure", null,
         el("thead", null, el("tr", null, el("th", { scope: "col" }, ""), el("th.n", { scope: "col" }, "Questions"), el("th.n", { scope: "col" }, F ? "Justes, modèle seul" : "Right, model alone"), el("th.n", { scope: "col" }, F ? "Justes, avec vérifications" : "Right, with checks"))),
@@ -55,15 +56,18 @@ export function evaluation(): HTMLElement[] {
         el("tfoot", null, line("Total", total)))),
     el("ul.facts", null,
       el("li", null, F
-        ? `${r.refused.right} questions sans réponse possible sur ${r.refused.asked} ont été refusées comme il faut. Le modèle a refusé à tort ${r.wrongRefusals} question${r.wrongRefusals > 1 ? "s" : ""} sur ${r.answerable}.`
-        : `${r.refused.right} of ${r.refused.asked} questions that cannot be answered were refused, as they should be. The model wrongly refused ${r.wrongRefusals} of ${r.answerable}.`),
+        ? `${r.refused.asked} autres questions n'ont pas de réponse dans ces données. Le modèle en a refusé ${r.refused.right} ; pour les autres (${r.refused.asked - r.refused.right}), la requête ne trouve rien et la page le dit. Il a refusé à tort ${r.wrongRefusals} question sur ${r.answerable}.`
+        : `${r.refused.asked} more questions have no answer in these data. The model refused ${r.refused.right}; for the others (${r.refused.asked - r.refused.right}), the query finds nothing and the page says so. It wrongly refused ${r.wrongRefusals} of ${r.answerable}.`),
       el("li", null, F
-        ? `Sur les ${r.falseAlarms.correct} requêtes justes du modèle, les vérifications en ont abîmé ${r.falseAlarms.changed}.`
-        : `Of the ${r.falseAlarms.correct} right queries of the model, the checks broke ${r.falseAlarms.changed}.`),
+        ? `${r.unusable} requêtes sur ${r.answerable} ne s'exécutent pas : le modèle les a mal écrites. Elles comptent comme fausses, et la page affiche une erreur au lieu d'un nombre.`
+        : `${r.unusable} of ${r.answerable} queries do not run, because the model wrote them badly. They count as wrong, and the page shows an error instead of a number.`),
+      el("li", null, F
+        ? `Sur les ${r.falseAlarms.correct} requêtes justes du modèle, les vérifications en ont abîmé ${r.falseAlarms.changed} et ont affiché une mise en garde sur ${r.falseAlarms.warned}.`
+        : `Of the ${r.falseAlarms.correct} right queries of the model, the checks broke ${r.falseAlarms.changed} and showed a caution on ${r.falseAlarms.warned}.`),
       r.warned ? el("li", null, F
-        ? `Prévenir le modèle des pièges dans la consigne aide sans suffire : ${r.warned.alone} questions à piège justes sur ${r.warned.n}, et ${r.warned.checked} avec les vérifications.`
-        : `Warning the model about the traps in its instructions helps but is not enough: ${r.warned.alone} of ${r.warned.n} trap questions right, and ${r.warned.checked} with the checks.`) : ""),
-    el("p.note", null, F ? "Ces questions et ces pièges ont été choisis par la même personne : ce tableau dit que les vérifications font leur travail ici, pas qu'elles suffiraient ailleurs." : "The same person chose these questions and these traps: this table says that the checks do their job here, not that they would be enough elsewhere."),
+        ? `Écrire les pièges dans la consigne du modèle ne les remplace pas : ${r.warned.alone} questions à piège justes sur ${r.warned.n} pour le modèle seul, ${r.warned.checked} avec les vérifications, et ${r.warned.unusable} requêtes mal écrites. Un seul essai par question.`
+        : `Writing the traps in the model's instructions does not replace the checks: ${r.warned.alone} of ${r.warned.n} trap questions right for the model alone, ${r.warned.checked} with the checks, and ${r.warned.unusable} badly written queries. One run per question.`) : ""),
+    el("p.note", null, F ? "Les questions, les requêtes de référence et les vérifications ont le même auteur et la même définition d'un prix juste. Ce tableau mesure donc si les vérifications ramènent le modèle à cette définition, pas si elles suffiraient sur d'autres questions ou d'autres données." : "The questions, the reference queries and the checks have the same author and the same definition of a right price. So this table measures whether the checks bring the model back to that definition, not whether they would be enough on other questions or other data."),
   ];
 }
 
@@ -82,7 +86,7 @@ export function sources(): HTMLElement[] {
           el("li", null, "Les adresses, les parcelles, les coordonnées et les numéros d'origine sont retirés avant publication. La page n'affiche aucune vente isolée et demande aux moteurs de recherche de ne pas l'indexer."),
           el("li", null, "Le prix d'un appartement vendu avec une cave ou un parking comprend cette cave ou ce parking. Quand un local commercial est vendu avec lui, il y est compris aussi."),
           el("li", null, "Votre question est envoyée au modèle, hébergé par Cloudflare. Les données et la réponse restent dans votre navigateur. N'écrivez rien de personnel."),
-          el("li", null, `Les vérifications connaissent ${TABLES.flatMap((x) => x.traps).length} pièges de ces deux jeux. Un autre jeu de données aurait les siens, à écrire à la main.`)),
+          el("li", null, `Les vérifications connaissent ${TABLES.flatMap((x) => x.traps).length} pièges de ces deux jeux. Un autre jeu de données aurait les siens, qu'il faudrait écrire.`)),
       ]
     : [
         el("p", null, link(d.page, "Demandes de valeurs foncières géolocalisées"), `, published by Etalab from the French tax administration. ${whole(d.lignes)} rows, ${whole(d.ventes)} sales, from ${day(d.du)} to ${day(d.au)}, in 12 departments: ${list}. Alsace and Moselle are not in this file.`),
@@ -93,7 +97,7 @@ export function sources(): HTMLElement[] {
           el("li", null, "Addresses, plots, coordinates and original numbers are removed before publication. The page shows no single sale and asks search engines not to index it."),
           el("li", null, "The price of a flat sold with a cellar or a parking space includes it. When business premises are sold with the flat, they are included too."),
           el("li", null, "Your question is sent to the model, hosted by Cloudflare. The data and the answer stay in your browser. Write nothing personal."),
-          el("li", null, `The checks know ${TABLES.flatMap((x) => x.traps).length} traps of these two sets. Another set would have its own, to be written by hand.`)),
+          el("li", null, `The checks know ${TABLES.flatMap((x) => x.traps).length} traps of these two sets. Another set would have its own, and somebody would have to write them.`)),
       ];
 }
 void dec;

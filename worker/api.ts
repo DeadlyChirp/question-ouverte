@@ -2,7 +2,7 @@
 import { guessTokens, LIMITS, messages, modelInput, neurons, outputOf, read, Unreadable, type Draft, type Model } from "../src/core/model.ts";
 import type { Refusal } from "./ledger.ts";
 
-export const MODEL: Model = "@cf/qwen/qwen3-30b-a3b-fp8";
+export const MODEL: Model = "@cf/google/gemma-4-26b-a4b-it";
 export type Code = "bad-request" | "too-long" | "too-short" | Refusal | "allocation" | "unreadable" | "model";
 
 export interface Deps {

@@ -22,7 +22,7 @@ for (const [name, width, height, scale] of sizes) {
     await page.waitForTimeout(120);
     await shot(n);
   }
-  const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   await page.waitForFunction(() => document.getElementById("live").dataset.state, null, { timeout: 60000 }).catch(() => problems.push("live never settled"));
   console.log(name, "overflow", wide, "live:", await page.textContent("#live"));
   await shot("8-page", true);
@@ -32,10 +32,29 @@ for (const [name, width, height, scale] of sizes) {
     await page.waitForFunction(() => document.getElementById("answer").getAttribute("aria-busy") === "false", null, { timeout: 60000 });
     await page.waitForTimeout(150);
     if (!want.length || want.some((w) => `a${i}`.startsWith(w))) await page.locator("#answer").screenshot({ path: `.shots/${name}-a${i}.png` });
-    const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    const w = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     if (w > 0) problems.push(`answer ${i} overflows by ${w}`);
   }
   console.log(name, "problems", JSON.stringify(problems));
   await ctx.close();
+}
+// The number must fit at every width: its right edge, its red prints included, against the window.
+for (const [width, height] of [[320, 640], [375, 740], [768, 1024], [1024, 768], [1280, 800], [1440, 900], [1920, 1080]]) {
+  const page = await browser.newPage({ viewport: { width, height }, locale: "fr-FR" });
+  await page.goto("http://localhost:5184/", { waitUntil: "load" });
+  await page.waitForTimeout(400);
+  const edge = () => page.evaluate(() => {
+    const num = document.getElementById("num");
+    const r = document.createRange();
+    r.selectNodeContents(num);
+    return Math.round(document.documentElement.clientWidth - r.getBoundingClientRect().right - 0.056 * parseFloat(getComputedStyle(num).fontSize));
+  });
+  const closed = await edge();
+  if ([1024, 1440].includes(width)) await page.screenshot({ path: `.shots/w${width}-0.png` });
+  await page.click("#number");
+  await page.waitForTimeout(3600);
+  if ([1024, 1440].includes(width)) await page.screenshot({ path: `.shots/w${width}-1.png` });
+  console.log(`width ${width}: room right of the number, closed ${closed} px, open ${await edge()} px; page scrolls sideways: ${await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)}`);
+  await page.close();
 }
 await browser.close();

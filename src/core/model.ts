@@ -81,7 +81,7 @@ export function read(text: string): Draft {
 
 /** Prices of Workers AI in neurons per million tokens, read on 2026-12-22: https://developers.cloudflare.com/workers-ai/platform/pricing/ */
 export const PRICES = {
-  "@cf/qwen/qwen3-30b-a3b-fp8": { input: 4625, output: 30475 },
+  "@cf/google/gemma-4-26b-a4b-it": { input: 9091, output: 27273 },
   "@cf/openai/gpt-oss-20b": { input: 18182, output: 27273 },
 } as const;
 export type Model = keyof typeof PRICES;
@@ -91,7 +91,7 @@ export const guessTokens = (chars: number): number => Math.ceil(chars / 3);
 
 export function modelInput(model: Model, chat: Message[]): Record<string, unknown> {
   const base = { messages: chat, temperature: 0, seed: 7, max_tokens: LIMITS.outputTokens, response_format: { type: "json_schema", json_schema: { name: "requete", schema: DRAFT_SCHEMA, strict: true } } };
-  return model.includes("qwen3") ? { ...base, chat_template_kwargs: { enable_thinking: false } } : { ...base, reasoning_effort: "low" };
+  return model.includes("gemma") ? { ...base, chat_template_kwargs: { enable_thinking: false } } : { ...base, reasoning_effort: "low" };
 }
 
 /** Workers AI answers in two shapes depending on the model: its own, or the one of chat completions. */

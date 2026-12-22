@@ -94,7 +94,7 @@ function unwrap(sql: string): string {
   };
   for (const word of ["WHERE ", "AND ", "ON ", "HAVING "]) {
     let at = 0;
-    while ((at = s.indexOf(word + "(", at)) >= 0) if (!drop(at + word.length)) at += word.length + 1;
+    while ((at = s.indexOf(word + "(", at)) >= 0) if (s.slice(0, at).endsWith("DISTINCT ") || !drop(at + word.length)) at += word.length + 1;
   }
   return s.replace(/CAST\('([^']*)' AS "?DATE"?\)/g, "DATE '$1'");
 }

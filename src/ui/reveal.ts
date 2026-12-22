@@ -19,6 +19,7 @@ export class Reveal {
   private readonly num = $("num");
   private readonly canvas = $<HTMLCanvasElement>("marks");
   private readonly field = $("field");
+  private readonly spot = $("spot");
   private readonly tag = $("tag");
   private readonly caption = $("caption");
   private readonly sum = $("sum");
@@ -155,7 +156,8 @@ export class Reveal {
     const f = this.field.getBoundingClientRect();
     this.box = { x: f.left - host.left, y: f.top - host.top, w: f.width, h: f.height };
     const h = this.box.y + this.box.h + 2;
-    this.dpr = Math.min(2, devicePixelRatio || 1);
+    // Always two pixels per point: the smallest marks are 2 points wide and would show a moiré at one.
+    this.dpr = 2;
     this.canvas.width = Math.round(host.width * this.dpr);
     this.canvas.height = Math.round(h * this.dpr);
     this.canvas.style.width = `${host.width}px`;
@@ -175,9 +177,21 @@ export class Reveal {
     g.scale(this.dpr, this.dpr);
     g.fillStyle = this.ink;
     for (let i = 0; i < this.marks.n; i++) if (!this.marks.block[i]) this.tile(g, this.a, i);
-    const d = this.demo.first * 4;
-    this.tag.style.left = `${this.a[d] - this.box.x}px`;
-    this.tag.style.top = `${this.a[d + 1] - this.box.y}px`;
+    // A frame around the lines of one sale. Its label sits inside when there is room, else to its right.
+    let [x0, y0, x1, y1] = [Infinity, Infinity, 0, 0];
+    for (let i = this.demo.first; i < this.demo.first + this.demo.lines; i++) {
+      const k = i * 4;
+      x0 = Math.min(x0, this.a[k]);
+      y0 = Math.min(y0, this.a[k + 1]);
+      x1 = Math.max(x1, this.a[k] + this.a[k + 2]);
+      y1 = Math.max(y1, this.a[k + 1] + this.a[k + 3]);
+    }
+    const wide = x1 - x0 - 1;
+    const high = y1 - y0 - 1;
+    Object.assign(this.spot.style, { left: `${x0 - this.box.x}px`, top: `${y0 - this.box.y}px`, width: `${wide}px`, height: `${high}px` });
+    const beside = wide < 170;
+    this.tag.style.left = `${beside ? wide + 3 : (wide - 148) / 2}px`;
+    this.tag.style.top = `${beside ? -3 : high / 2 - 30}px`;
   }
 
   private tile(g: CanvasRenderingContext2D, l: Boxes, i: number): void {
@@ -185,7 +199,7 @@ export class Reveal {
     this.rect(g, l[k], l[k + 1], l[k + 2], l[k + 3]);
   }
   private rect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
-    const gap = Math.min(1, 0.24 * Math.min(w, h));
+    const gap = Math.min(1, 0.17 * Math.min(w, h));
     g.fillRect(x, y, Math.max(0.3, w - gap), Math.max(0.3, h - gap));
   }
 
@@ -218,7 +232,7 @@ export class Reveal {
     const stage = this.time >= LENGTH ? 2 : this.time >= startOf("rest") ? 1 : 0;
     this.steps.forEach((b, i) => b.setAttribute("aria-pressed", String(i === stage)));
     this.say(phase);
-    this.tag.hidden = !(phase === "look" || (phase === "merge" && p < 0.36));
+    this.spot.hidden = !(phase === "look" || (phase === "merge" && p < 0.36));
     this.tag.textContent = phase === "merge" && p >= 0.3 ? t.reveal.tagAfter(hero.exemple.prix) : t.reveal.tag(hero.exemple.lignes, hero.exemple.prix);
     const area = this.box.w * this.box.h;
     const scale = area / (removal >= 1 ? hero.etapes[2].somme : hero.etapes[0].somme);

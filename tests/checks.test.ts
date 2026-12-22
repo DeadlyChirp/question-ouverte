@@ -94,9 +94,9 @@ describe("counting", () => {
 });
 
 describe("the other checks", () => {
-  it("reports missing prices", async () => {
+  it("reports missing prices, per sale once the repetition is gone", async () => {
     const r = await examine(e, "SELECT avg(valeur_fonciere) AS p FROM dvf WHERE ville = 'Lyon'", "Montant moyen d'une vente à Lyon");
-    expect(r.verdicts.find((v) => v.id === "perdues")).toMatchObject({ status: "warn", facts: { rows: 3, lost: 1 } });
+    expect(r.verdicts.find((v) => v.id === "perdues")).toMatchObject({ status: "warn", facts: { rows: 2, lost: 1 } });
   });
   it("warns about small groups", async () => {
     expect(status(await examine(e, "SELECT count(*) AS n FROM caracteristiques", "Combien d'accidents ?"), "taille")).toBe("warn");

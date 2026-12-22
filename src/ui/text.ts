@@ -16,7 +16,8 @@ const fr = {
   title: "Question ouverte : la requête est correcte, la réponse est fausse",
   skip: "Aller aux questions",
   question: "Combien coûte un appartement à Paris ?",
-  claim: "La requête est correcte. La réponse est fausse.",
+  claim: "La requête est correcte.",
+  claim2: "La réponse est fausse.",
   touch: "Touchez-la.",
   sqlNote: "Moyenne des ventes de 2025, fichier officiel des transactions immobilières (DVF).",
   live: {
@@ -103,7 +104,7 @@ const fr = {
   checkNames: { repetition: "Répétition", partage: "Prix partagé", perdues: "Lignes perdues", taille: "Taille", extremes: "Valeurs extrêmes", periode: "Période", grandeur: "Ordre de grandeur" },
   know: {
     title: "Ce que les vérifications savent des données",
-    intro: "Le modèle reçoit le nom et la description des colonnes officielles. Il ne reçoit pas la liste des pièges ci-dessous : elle est écrite à la main et lue par les vérifications.",
+    intro: "Le modèle reçoit le nom et la description des colonnes officielles. Il ne reçoit pas la liste des pièges ci-dessous : elle a été écrite pour ce projet, et seules les vérifications la lisent.",
     traps: "Pièges connus",
     column: "Colonne",
     about: "Contenu",
@@ -123,7 +124,8 @@ const en: typeof fr = {
   title: "Question ouverte: the query is correct, the answer is wrong",
   skip: "Go to the questions",
   question: "What does a flat cost in Paris?",
-  claim: "The query is correct. The answer is wrong.",
+  claim: "The query is correct.",
+  claim2: "The answer is wrong.",
   touch: "Touch it.",
   sqlNote: "Average of the sales of 2025, official French file of property transactions (DVF).",
   live: {
@@ -210,7 +212,7 @@ const en: typeof fr = {
   checkNames: { repetition: "Repetition", partage: "Shared price", perdues: "Lost rows", taille: "Size", extremes: "Extreme values", periode: "Period", grandeur: "Order of magnitude" },
   know: {
     title: "What the checks know about the data",
-    intro: "The model gets the names and descriptions of the official columns. It does not get the list of traps below: it was written by hand and the checks read it.",
+    intro: "The model gets the names and descriptions of the official columns. It does not get the list of traps below: it was written for this project, and only the checks read it.",
     traps: "Known traps",
     column: "Column",
     about: "Content",

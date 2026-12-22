@@ -1,1 +1,39 @@
-{"questions":0}
+{
+  "model": "@cf/google/gemma-4-26b-a4b-it",
+  "date": "2026-12-22",
+  "questions": 40,
+  "answerable": 34,
+  "groups": [
+    {
+      "id": "simple",
+      "n": 14,
+      "alone": 14,
+      "checked": 14
+    },
+    {
+      "id": "piege",
+      "n": 20,
+      "alone": 1,
+      "checked": 17
+    }
+  ],
+  "refused": {
+    "asked": 6,
+    "right": 5,
+    "checked": 6
+  },
+  "wrongRefusals": 0,
+  "falseAlarms": {
+    "correct": 15,
+    "changed": 0,
+    "warned": 1
+  },
+  "unusable": 2,
+  "warned": {
+    "model": "@cf/google/gemma-4-26b-a4b-it",
+    "unusable": 5,
+    "n": 20,
+    "alone": 4,
+    "checked": 12
+  }
+}
