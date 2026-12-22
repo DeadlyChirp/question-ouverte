@@ -71,6 +71,9 @@ main > section { padding-inline: var(--edge); max-width: 1376px; margin-inline: 
 
 /* Open: the number becomes a readout above its lines */
 #sum, #median { min-height: 1.55em; font-size: var(--s1); color: var(--quiet); font-variant-numeric: tabular-nums; }
+/* The line of the median keeps its height from the start, below the caption while it is empty, so that nothing moves under it. */
+.open .readout { display: flex; flex-direction: column; }
+#median:empty { order: 1; }
 #caption { margin-top: 2px; font-size: 1.0625rem; line-height: 1.4; min-height: 5.7em; max-width: 58ch; text-wrap: pretty; }
 #field { position: relative; background: var(--void); }
 .open #number { margin-bottom: 12px; }

@@ -75,7 +75,7 @@ No interface framework. No request to another host at run time. The model never 
 | Questions with no answer in the data | 5 of 6 refused by the model; for the last one the query finds nothing and the page says so | same |
 | Right queries that the checks broke | 0 of 15, with one needless caution | same |
 | Queries that do not run | 2 of 34, counted as wrong | same |
-| Traps written in the prompt instead | 4 of 20 alone, 12 of 20 with checks, 5 queries that do not run | same |
+| Traps written in the prompt instead | 4 of 20 alone, 13 of 20 with checks, 4 queries that do not run | same |
 | gpt-oss-20b on 10 of these questions, with checks | 8 right, 25.0 neurons per question | same |
 | Gemma 4 26B on the same 10, with checks | 10 right, 13.9 neurons per question | same |
 | Size of the traps on the published files | 1.08 to 5.40 times too much | `pnpm traps` |
@@ -83,7 +83,7 @@ No interface framework. No request to another host at run time. The model never 
 
 **Read this table with care.** The questions, the reference queries and the checks have the same author and use the same definition of a right price. The table measures whether the checks bring the model back to that definition. It says nothing about other data. The structure and unit checks were written after the first scoring; on these 40 questions they change no result. Each question was asked once, at temperature 0. The model was chosen on 10 of the 40 questions.
 
-After the first scoring, one fault was corrected in the comparison: it took month `"01"` for a different value than month `1`. This moved the trap questions from 16 to 17 with checks, and the variant with a warning from 3 to 4 alone and from 11 to 12 with checks.
+After the first scoring, one fault was corrected in the comparison: it took month `"01"` for a different value than month `1`. This moved the trap questions from 16 to 17 with checks, and the variant with a warning from 3 to 4 alone and from 11 to 12 with checks. Later, the guard was found to refuse a correct query with a correlated subquery. The fix moved that variant from 12 to 13 with checks and changed nothing in the table above.
 
 The three questions still wrong with checks: two queries are badly written, so the page shows an error. In the third, "people killed in an accident with a bicycle", the model counts the cyclists (250) instead of everybody (254). Nothing is repeated, so no check sees it. The checks catch faults of the data, not a misread question.
 

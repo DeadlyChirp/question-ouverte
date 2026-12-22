@@ -42,9 +42,10 @@ interface Results {
 }
 
 /** Why no check sees it, for the wrong answers known so far. */
-const MISLED: Record<string, { fr: string; en: string }> = {
+const MISLED: Record<string, { fr: string; en: string; question: string }> = {
   "tues-velo": {
     fr: "Le modèle a compté les cyclistes tués, pas toutes les personnes tuées dans ces accidents. Rien n'est répété : aucune vérification ne le voit.",
+    question: "How many people were killed in an accident involving a bicycle in 2025?",
     en: "The model counted the cyclists killed, not everybody killed in those accidents. Nothing is repeated, so no check sees it.",
   },
 };
@@ -73,7 +74,7 @@ export function evaluation(): HTMLElement[] {
         : `${r.unusable} of ${r.answerable} queries do not run, because the model wrote them badly. They count as wrong, and the page shows an error instead of a number.`),
       ...r.misled.map((m) => el("li", null, F
         ? `Une réponse fausse est affichée sans alerte, à la question « ${m.question} » : ${whole(m.shown)} au lieu de ${whole(m.right)}. ${MISLED[m.id]?.fr ?? ""}`
-        : `One wrong answer is shown without any alert, to the question "${m.question}": ${whole(m.shown)} instead of ${whole(m.right)}. ${MISLED[m.id]?.en ?? ""}`)),
+        : `One wrong answer is shown without any alert, to the question "${MISLED[m.id]?.question ?? m.question}" (asked in French): ${whole(m.shown)} instead of ${whole(m.right)}. ${MISLED[m.id]?.en ?? ""}`)),
       el("li", null, F
         ? `Sur les ${r.falseAlarms.correct} requêtes justes du modèle, les vérifications ${r.falseAlarms.changed ? `en ont abîmé ${r.falseAlarms.changed}` : "n'en ont abîmé aucune"}. Elles ont affiché une mise en garde inutile sur ${r.falseAlarms.warned}.`
         : `Of the ${r.falseAlarms.correct} right queries of the model, the checks broke ${r.falseAlarms.changed || "none"}. They showed a needless caution on ${r.falseAlarms.warned}.`),
