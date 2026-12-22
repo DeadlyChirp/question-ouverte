@@ -76,6 +76,25 @@ describe("the contract tells the truth about the files", () => {
     const [x] = await e.run("SELECT min(date_accident)::VARCHAR AS a, max(date_accident)::VARCHAR AS b FROM caracteristiques");
     expect([x.a, x.b]).toEqual([PERIOD.accidents.from, PERIOD.accidents.to]);
   });
+  it("covers the departments it says", async () => {
+    const codes = async (table: string) => (await e.run(`SELECT DISTINCT code_departement AS d FROM ${table} ORDER BY 1`)).map((r) => String(r.d));
+    const found = await codes("caracteristiques");
+    const mainland = Array.from({ length: 95 }, (_, i) => String(i + 1).padStart(2, "0")).flatMap((d) => (d === "20" ? ["2A", "2B"] : [d]));
+    expect([...mainland, "971", "972", "973", "974", "976"].filter((d) => !found.includes(d))).toEqual([]);
+    const about = TABLES.find((t) => t.name === "caracteristiques")!.columns.find((c) => c.name === "code_departement")!.about;
+    expect([about.fr, about.en].map((x) => Number(/(\d+) codes/.exec(x)?.[1]))).toEqual([found.length, found.length]);
+    expect(await codes("dvf")).toHaveLength(12);
+    // The other three tables hold the same accidents.
+    for (const t of ["lieux", "vehicules", "usagers"]) {
+      const [r] = await e.run(`SELECT count(DISTINCT code_departement) AS n FROM caracteristiques WHERE num_acc IN (SELECT num_acc FROM ${t})`);
+      expect(Number(r.n)).toBe(found.length);
+    }
+  });
+  it("counts the fatal accidents of the Nord as the raw files do", async () => {
+    // Asked on the live page and wrongly refused; 72 was counted apart from this code, on the raw files.
+    const [r] = await e.run("SELECT count(DISTINCT num_acc) AS n FROM usagers JOIN caracteristiques USING (num_acc) WHERE gravite = 'Tué' AND code_departement = '59'");
+    expect(Number(r.n)).toBe(72);
+  });
   it("repeats the price on every row of a sale, without exception", async () => {
     const [r] = await e.run("SELECT count(*) AS n FROM (SELECT id_mutation FROM dvf GROUP BY 1 HAVING count(DISTINCT valeur_fonciere) > 1)");
     expect(r.n).toBe(0);

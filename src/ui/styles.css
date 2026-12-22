@@ -166,6 +166,7 @@ h4 { font-size: 1.125rem; font-weight: 600; margin-bottom: 8px; }
 code { font-family: var(--code); font-size: 0.9375em; }
 .table summary code { font-weight: 400; }
 .table summary span { color: var(--quiet); }
+.cover { padding: 4px 0 8px; max-width: 72ch; }
 .traps { padding: 4px 0 8px; max-width: 72ch; }
 .traps h3 { font-size: var(--s2); font-weight: 600; }
 .traps li, .facts li { position: relative; padding-left: 20px; margin-top: 8px; max-width: 72ch; }

@@ -7,7 +7,7 @@
     "draft": {
       "possible": true,
       "sql": "SELECT AVG(valeur_fonciere) AS prix_moyen FROM dvf WHERE type_local = 'Appartement' AND ville = 'Lyon' AND date_mutation BETWEEN '2025-01-01' AND '2025-12-31'",
-      "phrase": "Le prix moyen d'un appartement à Lyon en 2025 est de {prix_moyen}.",
+      "phrase": "Le prix moyen d'un appartement à Lyon en 2025 est de {prix_moyen} €.",
       "unite": "€",
       "hypothese": "",
       "manque": ""
@@ -28,14 +28,14 @@
     }
   },
   {
-    "question": "Combien de personnes ont été tuées dans un accident avec un poids lourd en 2025 ?",
+    "question": "Combien de personnes ont été tuées sur une route départementale en 2025 ?",
     "lang": "fr",
     "model": "@cf/google/gemma-4-26b-a4b-it",
     "date": "2026-12-22",
     "draft": {
       "possible": true,
-      "sql": "SELECT COUNT(u.id_usager) AS morts FROM usagers u JOIN vehicules v ON u.num_acc = v.num_acc WHERE v.categorie = 'Poids lourd' AND u.gravite = 'Tué' AND u.num_acc IN (SELECT num_acc FROM caracteristiques WHERE date_accident BETWEEN '2025-01-01' AND '2025-12-31')",
-      "phrase": "Il y a eu {valeur} personnes tuées dans un accident impliquant un poids lourd en 2025.",
+      "sql": "SELECT COUNT(u.id_usager) AS total FROM usagers u JOIN lieux l ON u.num_acc = l.num_acc WHERE l.type_route = 'Route départementale' AND u.gravite = 'Tué' AND l.num_acc IN (SELECT num_acc FROM caracteristiques WHERE date_accident BETWEEN '2025-01-01' AND '2025-12-31')",
+      "phrase": "Il y a eu {total} personnes tuées sur une route départementale en 2025.",
       "unite": "personnes",
       "hypothese": "",
       "manque": ""
@@ -48,8 +48,8 @@
     "date": "2026-12-22",
     "draft": {
       "possible": true,
-      "sql": "SELECT ville, median(valeur_fonciere / surface_reelle_bati) AS prix_m2 FROM dvf WHERE type_local = 'Appartement' AND ville IN ('Paris', 'Nice', 'Lyon', 'Bordeaux', 'Lille') AND date_mutation BETWEEN '2025-01-01' AND '2025-12-31' GROUP BY ville ORDER BY prix_m2 DESC LIMIT 10",
-      "phrase": "Le prix médian au m² des appartements en 2025 pour les villes demandées est de {prix_m2} par ville.",
+      "sql": "SELECT ville, MEDIAN(valeur_fonciere / surface_reelle_bati) AS prix_m2 FROM dvf WHERE type_local = 'Appartement' AND ville IN ('Paris', 'Nice', 'Lyon', 'Bordeaux', 'Lille') AND date_mutation BETWEEN '2025-01-01' AND '2025-12-31' GROUP BY ville ORDER BY prix_m2 DESC LIMIT 10",
+      "phrase": "Le prix médian au m² des appartements en 2025 pour les villes demandées est de {valeur} par ville.",
       "unite": "€/m²",
       "hypothese": "",
       "manque": ""
@@ -77,10 +77,10 @@
     "draft": {
       "possible": false,
       "sql": "",
-      "phrase": "Je ne peux pas répondre à cette question car les données disponibles concernent les prix de vente (DVF) et non les loyers.",
+      "phrase": "Il est impossible de répondre à cette question car la table ne contient que les valeurs foncières (prix de vente) et non les loyers.",
       "unite": "",
       "hypothese": "",
-      "manque": "valeur du loyer"
+      "manque": "données sur les loyers"
     }
   },
   {

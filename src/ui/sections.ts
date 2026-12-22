@@ -11,6 +11,7 @@ export function contract(): HTMLElement[] {
   return TABLES.map((table) =>
     el("details.table", null,
       el("summary", null, el("code", null, table.name), el("span", null, table.row[lang])),
+      el("p.cover", null, `${t.know.cover} ${table.cover[lang]}`),
       table.traps.length ? el("div.traps", null, el("h3", null, t.know.traps), el("ul", null, ...table.traps.map((x) => el("li", null, x.text[lang])))) : "",
       el("div.scroll", { tabindex: "0", role: "region", "aria-label": table.name },
         el("table", null,
@@ -26,6 +27,7 @@ export function contract(): HTMLElement[] {
 }
 
 interface Group { id: string; n: number; alone: number; checked: number }
+interface Sum { n: number; alone: number; checked: number; unusable: number }
 interface Results {
   model: string;
   date: string;
@@ -38,15 +40,24 @@ interface Results {
   falseAlarms: { correct: number; changed: number; warned: number };
   /** Wrong figures that the page shows as answers, because no check sees anything. */
   misled: { id: string; question: string; shown: number; right: number }[];
-  warned?: { model: string; n: number; alone: number; checked: number; unusable: number } | null;
+  warned?: (Sum & { same: Sum }) | null;
+  /** The same questions with the first prompt. */
+  before: Sum;
+  /** A question wrongly refused on the live page, outside the 40. */
+  outside: { question: string; right: number };
 }
 
 /** Why no check sees it, for the wrong answers known so far. */
 const MISLED: Record<string, { fr: string; en: string; question: string }> = {
+  "tues-poids-lourd": {
+    fr: "Le modèle a compté les occupants du poids lourd et les piétons qu'il a heurtés, pas les occupants des autres véhicules. Aucune vérification ne le voit.",
+    question: "How many people were killed in an accident with a truck in 2025?",
+    en: "The model counted the people in the truck and the pedestrians it hit, not the people in the other vehicles. No check sees it.",
+  },
   "tues-velo": {
-    fr: "Le modèle a compté les cyclistes tués, pas toutes les personnes tuées dans ces accidents. Rien n'est répété : aucune vérification ne le voit.",
+    fr: "Le modèle a compté les cyclistes et les piétons qu'ils ont heurtés, pas les occupants des autres véhicules. Aucune vérification ne le voit.",
     question: "How many people were killed in an accident involving a bicycle in 2025?",
-    en: "The model counted the cyclists killed, not everybody killed in those accidents. Nothing is repeated, so no check sees it.",
+    en: "The model counted the cyclists and the pedestrians they hit, not the people in the other vehicles. No check sees it.",
   },
 };
 
@@ -70,8 +81,8 @@ export function evaluation(): HTMLElement[] {
         ? `${r.refused.asked} autres questions n'ont pas de réponse dans ces données. Le modèle en a refusé ${r.refused.right} ; pour les autres (${r.refused.asked - r.refused.right}), la requête ne trouve rien et la page le dit. ${r.wrongRefusals ? `Il a refusé à tort ${r.wrongRefusals}` : "Il n'a refusé à tort aucune"} des ${r.answerable} questions du tableau.`
         : `${r.refused.asked} more questions have no answer in these data. The model refused ${r.refused.right}; for the others (${r.refused.asked - r.refused.right}), the query finds nothing and the page says so. It wrongly refused ${r.wrongRefusals || "none"} of the ${r.answerable} questions in the table.`),
       el("li", null, F
-        ? `${r.unusable} requêtes sur ${r.answerable} ne s'exécutent pas : le modèle les a mal écrites. Elles comptent comme fausses, et la page affiche une erreur au lieu d'un nombre.`
-        : `${r.unusable} of ${r.answerable} queries do not run, because the model wrote them badly. They count as wrong, and the page shows an error instead of a number.`),
+        ? `${r.unusable > 1 ? `${r.unusable} requêtes sur ${r.answerable} ne s'exécutent pas : le modèle les a mal écrites. Elles comptent comme fausses` : `${r.unusable} requête sur ${r.answerable} ne s'exécute pas : le modèle l'a mal écrite. Elle compte comme fausse`}, et la page affiche une erreur au lieu d'un nombre.`
+        : `${r.unusable} of ${r.answerable} queries ${r.unusable > 1 ? "do not run, because the model wrote them badly. They count" : "does not run, because the model wrote it badly. It counts"} as wrong, and the page shows an error instead of a number.`),
       ...r.misled.map((m) => el("li", null, F
         ? `Une réponse fausse est affichée sans alerte, à la question « ${m.question} » : ${whole(m.shown)} au lieu de ${whole(m.right)}. ${MISLED[m.id]?.fr ?? ""}`
         : `One wrong answer is shown without any alert, to the question "${MISLED[m.id]?.question ?? m.question}" (asked in French): ${whole(m.shown)} instead of ${whole(m.right)}. ${MISLED[m.id]?.en ?? ""}`)),
@@ -79,8 +90,11 @@ export function evaluation(): HTMLElement[] {
         ? `Sur les ${r.falseAlarms.correct} requêtes justes du modèle, les vérifications ${r.falseAlarms.changed ? `en ont abîmé ${r.falseAlarms.changed}` : "n'en ont abîmé aucune"}. Elles ont affiché une mise en garde inutile sur ${r.falseAlarms.warned}.`
         : `Of the ${r.falseAlarms.correct} right queries of the model, the checks broke ${r.falseAlarms.changed || "none"}. They showed a needless caution on ${r.falseAlarms.warned}.`),
       r.warned ? el("li", null, F
-        ? `Écrire les pièges dans la consigne du modèle ne remplace pas les vérifications : ${r.warned.alone} questions à piège justes sur ${r.warned.n} pour le modèle seul, ${r.warned.checked} avec les vérifications, et ${r.warned.unusable} requêtes mal écrites. Un seul essai par question.`
-        : `Writing the traps in the model's instructions does not replace the checks: ${r.warned.alone} of ${r.warned.n} trap questions right for the model alone, ${r.warned.checked} with the checks, and ${r.warned.unusable} badly written queries. One run per question.`) : ""),
+        ? `Écrire les pièges dans la consigne du modèle ne remplace pas les vérifications. Sur les ${r.warned.n} questions à piège, avec les pièges écrits : ${r.warned.alone} justes pour le modèle seul, ${r.warned.checked} avec les vérifications. Sans eux : ${r.warned.same.alone} et ${r.warned.same.checked}. Ces deux essais ont été faits avec la première consigne, une fois par question.`
+        : `Writing the traps in the model's instructions does not replace the checks. On the ${r.warned.n} trap questions, with the traps written: ${r.warned.alone} right for the model alone, ${r.warned.checked} with the checks. Without them: ${r.warned.same.alone} and ${r.warned.same.checked}. Both runs used the first instructions, once per question.`) : "",
+      el("li", null, F
+        ? `Un refus à tort a été vu sur la page, hors de ces ${r.questions} questions : « ${r.outside.question} ». La réponse est ${whole(r.outside.right)}. La consigne du modèle ne disait pas que les fichiers d'accidents couvrent tous les départements. Elle le dit maintenant, et les ${r.questions} questions ont été posées à nouveau : c'est ce que montre le tableau. Avec la première consigne, le modèle seul avait ${r.before.alone} réponses justes sur ${r.before.n}, et ${r.before.checked} avec les vérifications.`
+        : `One wrong refusal was seen on the page, outside these ${r.questions} questions: "How many fatal accidents were there in the Nord department in 2025?" (asked in French). The answer is ${whole(r.outside.right)}. The model's instructions did not say that the accident files cover every department. They do now, and the ${r.questions} questions were asked again: the table shows that run. With the first instructions, the model alone had ${r.before.alone} right answers out of ${r.before.n}, and ${r.before.checked} with the checks.`)),
     el("p.note", null, F ? "Les questions, les requêtes de référence et les vérifications ont le même auteur et la même définition d'un prix juste. Ce tableau mesure donc si les vérifications ramènent le modèle à cette définition, pas si elles suffiraient sur d'autres questions ou d'autres données." : "The questions, the reference queries and the checks have the same author and the same definition of a right price. So this table measures whether the checks bring the model back to that definition, not whether they would be enough on other questions or other data."),
   ];
 }

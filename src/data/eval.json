@@ -7,7 +7,7 @@
     {
       "id": "simple",
       "n": 14,
-      "alone": 14,
+      "alone": 13,
       "checked": 14
     },
     {
@@ -24,12 +24,18 @@
   },
   "wrongRefusals": 0,
   "falseAlarms": {
-    "correct": 15,
+    "correct": 14,
     "changed": 0,
     "warned": 1
   },
-  "unusable": 2,
+  "unusable": 1,
   "misled": [
+    {
+      "id": "tues-poids-lourd",
+      "question": "Combien de personnes ont été tuées dans un accident avec un poids lourd en 2025 ?",
+      "shown": 102,
+      "right": 416
+    },
     {
       "id": "tues-velo",
       "question": "Combien de personnes ont été tuées dans un accident impliquant un vélo en 2025 ?",
@@ -42,10 +48,25 @@
     "right": 0
   },
   "warned": {
-    "model": "@cf/google/gemma-4-26b-a4b-it",
-    "unusable": 4,
     "n": 20,
     "alone": 4,
-    "checked": 13
+    "checked": 13,
+    "unusable": 4,
+    "same": {
+      "n": 20,
+      "alone": 1,
+      "checked": 17,
+      "unusable": 2
+    }
+  },
+  "before": {
+    "n": 34,
+    "alone": 15,
+    "checked": 31,
+    "unusable": 2
+  },
+  "outside": {
+    "question": "Combien d'accidents mortels dans le Nord en 2025 ?",
+    "right": 72
   }
 }

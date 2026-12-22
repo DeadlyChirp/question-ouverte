@@ -78,7 +78,7 @@ test("a stored question is computed live, repaired and explained without the mod
   await expect(answer(page).locator(".diff ins").first()).toBeVisible();
   await page.getByRole("button", { name: french[2].question }).click();
   await expect(answer(page).locator("h3")).toHaveText(french[2].question);
-  await expect(answer(page).locator(".big")).toContainText("416");
+  await expect(answer(page).locator(".big")).toContainText(/2\D065/);
   expect(seen).toEqual({ problems: [], outside: [] });
 });
 

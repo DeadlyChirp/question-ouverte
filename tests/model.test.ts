@@ -42,6 +42,12 @@ describe("the Worker", () => {
     await handle(new Request("https://x.test/api/sql", { method: "POST", body: JSON.stringify({ question: "Combien de voies ?", lang: "en" }) }), d);
     expect(calls()).toBe(2);
   });
+  it("does not serve an answer given under another prompt", async () => {
+    const { d, ledger, now, calls } = deps();
+    ledger.keep("@cf/google/gemma-4-26b-a4b-it|fr|combien de voies ?", JSON.stringify({ ...good, possible: false, sql: "" }), now);
+    expect(await (await handle(post("Combien de voies ?"), d)).json()).toMatchObject({ draft: { possible: true } });
+    expect(calls()).toBe(1);
+  });
   it("gives the reservation back when the call fails, and names an exhausted allocation", async () => {
     const { d, ledger, now } = deps(new Error("4006: you have used up your daily free allocation of 10,000 neurons"));
     const r = await handle(post("Combien de voies ?"), d);
@@ -74,6 +80,30 @@ describe("reading the model", () => {
   it("rejects prose and an answer without a query", () => {
     expect(() => read("Je ne sais pas")).toThrow(Unreadable);
     expect(() => read('{"possible": true, "sql": ""}')).toThrow(Unreadable);
+  });
+  it("never cuts a text: a paragraph where a few words were asked is left out", () => {
+    // Written after the refusal seen on the live page on 22 December 2026 (its wording was not kept): the model hesitates between two tables.
+    const manque = "Le département du Nord (59) est bien dans la liste des départements de la table dvf, mais la table caracteristiques ne précise pas quels départements elle contient. La colonne code_departement donne seulement des exemples (75, 2A, 971). Il n'est donc pas certain que les accidents du Nord soient disponibles. Si la table couvre tous les départements, la question est possible, sinon il faudrait une colonne de plus.";
+    const refusal = { ...good, possible: false, sql: "", manque };
+    expect(manque.length).toBeGreaterThan(400);
+    expect(read(JSON.stringify(refusal)).manque).toBe("");
+    // Short, but two sentences.
+    expect(read(JSON.stringify({ ...refusal, manque: "Le Nord manque. Il faudrait une autre table." })).manque).toBe("");
+    expect(read(JSON.stringify({ ...good, hypothese: manque })).hypothese).toBe("");
+    expect(read(JSON.stringify({ ...good, phrase: manque })).phrase).toBe("");
+    expect(() => read(JSON.stringify({ ...good, sql: `SELECT ${"1, ".repeat(2000)}1` }))).toThrow(Unreadable);
+  });
+  it("keeps a few words and one short sentence as they are", () => {
+    const hypothese = "On considère qu'un accident est mortel si l'usager impliqué est marqué comme 'Tué'.";
+    const d = read(JSON.stringify({ ...good, manque: "loyer du logement (ex. « 650 € »)", hypothese }));
+    expect([d.manque, d.hypothese]).toEqual(["loyer du logement (ex. « 650 € »)", hypothese]);
+  });
+  it("tells the model what each table covers", () => {
+    const tables = messages("x")[0].content.split("\n\n");
+    const of = (name: string) => tables.find((x) => x.startsWith(`${name} (`))!;
+    expect(of("dvf")).toContain("12 départements seulement");
+    expect(of("caracteristiques")).toMatch(/tous les départements de métropole et d'outre-mer[\s\S]*code_departement[^\n]*106 codes[^\n]*« 59 » pour le Nord/);
+    for (const name of ["lieux", "vehicules", "usagers"]) expect(of(name)).toContain("tous les départements");
   });
   it("does not tell the model about the traps or the computed column", () => {
     const text = messages("x")[0].content;

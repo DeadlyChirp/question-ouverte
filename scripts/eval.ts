@@ -74,7 +74,9 @@ async function score(file: string): Promise<Score[]> {
 const count = (s: Score[], f: (x: Score) => boolean): number => s.filter(f).length;
 const name = MODEL.split("/").pop()!;
 const all: Record<string, Score[]> = {};
-for (const f of [name, "gpt-oss-20b", `${name}-warned`]) {
+/** The answers given with the first prompt, before it said which departments the accident files cover. */
+const first = `${name}-prompt-1`;
+for (const f of [name, first, "gpt-oss-20b", `${name}-warned`]) {
   const s = await score(`eval/raw/${f}.jsonl`);
   if (!s.length) continue;
   all[f] = s;
@@ -91,6 +93,9 @@ if (main && process.argv.includes("--write")) {
   const group = (id: string) => ({ id, n: count(main, (x) => x.kind === id), alone: count(main, (x) => x.kind === id && x.alone), checked: count(main, (x) => x.kind === id && x.checked) });
   const right = answerable.filter((x) => x.alone);
   const warned = all[`${name}-warned`]?.filter((x) => x.kind === "piege");
+  const before = (all[first] ?? []).filter((x) => x.kind !== "impossible");
+  const sum = (s: Score[]) => ({ n: s.length, alone: count(s, (x) => x.alone), checked: count(s, (x) => x.checked), unusable: count(s, (x) => /^(stopped|sql|unreadable)/.test(x.note)) });
+  const [outside] = lines<{ question: string; reference: string }>("eval/outside.jsonl");
   const impossible = main.filter((x) => x.kind === "impossible");
   const raw = lines<Raw>(`eval/raw/${name}.jsonl`);
   writeFileSync("src/data/eval.json", JSON.stringify({
@@ -106,11 +111,15 @@ if (main && process.argv.includes("--write")) {
     // Right for nobody, not stopped by anything: the figure is on the page and it is wrong.
     misled: answerable.filter((x) => !x.checked && !x.stopped && !x.refused).map((x) => ({ id: x.id, question: questions.find((q) => q.id === x.id)!.question, shown: x.shown, right: Object.values(truth.get(x.id)![0])[0] })),
     withheld: { wrong: count(answerable, (x) => Boolean(x.withheld) && !x.alone), right: count(right, (x) => Boolean(x.withheld)) },
-    warned: warned?.length ? { model: MODEL, unusable: count(warned, (x) => /^(stopped|sql|unreadable)/.test(x.note)), n: warned.length, alone: count(warned, (x) => x.alone), checked: count(warned, (x) => x.checked) } : null,
+    // Asked with the first prompt, like the run it is compared with.
+    warned: warned?.length ? { ...sum(warned), same: sum(before.filter((x) => x.kind === "piege")) } : null,
+    before: sum(before),
+    // Wrongly refused on the live page. Not one of the 40 questions, and not counted anywhere.
+    outside: { question: outside.question, right: Object.values((await engine.run(outside.reference))[0])[0] },
   }, null, 2) + "\n");
   // The questions offered on the page keep the answer the model gave here.
   const byId = new Map([...raw, ...lines<Raw>(`eval/raw/${name}-en.jsonl`)].map((r) => [r.id, r]));
-  const fr = ["prix-lyon", "ventes-marseille", "tues-poids-lourd", "m2-villes", "age-pietons", "loyer"];
+  const fr = ["prix-lyon", "ventes-marseille", "tues-departementale", "m2-villes", "age-pietons", "loyer"];
   const english = lines<{ id: string; question: string }>("eval/suggested-en.jsonl");
   const wanted = [
     ...fr.map((id) => ({ id, lang: "fr", question: questions.find((q) => q.id === id)!.question })),

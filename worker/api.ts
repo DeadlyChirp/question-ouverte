@@ -62,11 +62,19 @@ function readQuestion(body: string): { question: string; english: boolean } {
   return { question: q, english };
 }
 
+/** Short fingerprint of a text. It tells two versions of the prompt apart, nothing more. */
+function stamp(text: string): string {
+  let h = 0;
+  for (let i = 0; i < text.length; i++) h = (Math.imul(h, 31) + text.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
 async function ask(question: string, english: boolean, ip: string, deps: Deps): Promise<Draft> {
-  const key = `${MODEL}|${english ? "en" : "fr"}|${question.toLowerCase()}`;
+  const chat = messages(question, { english });
+  // The prompt is part of the key: an answer given under another prompt, or in the other language, is not served again.
+  const key = `${MODEL}|${stamp(chat[0].content)}|${question.toLowerCase()}`;
   const known = await deps.ledger.recall(key);
   if (known) return JSON.parse(known) as Draft;
-  const chat = messages(question, { english });
   const cost = neurons(MODEL, guessTokens(chat[0].content.length + question.length), LIMITS.outputTokens);
   const pass = await deps.ledger.reserve(ip, cost);
   if (!pass.ok) throw new Refused(pass.why, 429);

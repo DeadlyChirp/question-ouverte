@@ -46,7 +46,7 @@ Règles :
 - Une seule requête SELECT, sur ces tables et ces colonnes uniquement. Pas de point-virgule, pas de commentaire.
 - Les valeurs de texte s'écrivent exactement comme dans la liste. Aujourd'hui, nous sommes en décembre 2026.
 - Donne un alias court en français à chaque colonne calculée. Trie les classements et limite-les à 10 lignes si la question ne dit rien.
-- Si les tables ne contiennent pas l'information demandée, mets possible à false, sql vide, et dis dans manque quelle colonne il faudrait.
+- Si les tables ne contiennent pas l'information demandée, mets possible à false, sql vide, et nomme dans manque, en quelques mots, l'information absente.
 - phrase : une phrase dans la langue de la question, avec {valeur} à la place du nombre quand le résultat est un seul nombre. N'invente jamais de nombre.
 - unite : unité du résultat, par exemple €, €/m², ventes, personnes, %, ans.
 - hypothese : ce que tu as supposé, en une courte phrase, ou vide.${english ? "\n- La personne lit l'anglais : écris phrase, unite, hypothese et manque en anglais. Les valeurs des colonnes restent en français dans la requête." : ""}${warned ? `\n\n${WARNING}` : ""}
@@ -60,6 +60,12 @@ Réponds avec un objet JSON : {"possible": true, "sql": "...", "phrase": "...", 
 
 export class Unreadable extends Error {}
 
+/** Longest text shown for each field, in characters. The model is asked for a few words or one short sentence. */
+const LONGEST = { sql: 4000, phrase: 300, unite: 40, hypothese: 140, manque: 90 } as const;
+/** A model that hesitates writes a paragraph. Its text is shown whole or left out, never cut. */
+const whole = (text: string, max: number): string => (text.length > max ? "" : text);
+const oneSentence = (text: string): string => (/[.!?…]\s+\p{Lu}|\n/u.test(text) ? "" : text);
+
 /** Reads the JSON of the model, with or without a code fence or a thinking block around it. */
 export function read(text: string): Draft {
   const clean = text.replace(/<think>[\s\S]*?<\/think>/g, "");
@@ -72,8 +78,8 @@ export function read(text: string): Draft {
   } catch {
     throw new Unreadable("broken JSON");
   }
-  const s = (k: string, max = 400): string => (typeof raw[k] === "string" ? (raw[k] as string).trim().slice(0, max) : "");
-  const d: Draft = { possible: raw.possible !== false, sql: s("sql", 4000), phrase: s("phrase"), unite: s("unite", 40), hypothese: s("hypothese"), manque: s("manque") };
+  const s = (k: keyof typeof LONGEST): string => (typeof raw[k] === "string" ? whole((raw[k] as string).trim(), LONGEST[k]) : "");
+  const d: Draft = { possible: raw.possible !== false, sql: s("sql"), phrase: s("phrase"), unite: s("unite"), hypothese: oneSentence(s("hypothese")), manque: oneSentence(s("manque")) };
   if (d.possible && !d.sql) throw new Unreadable("no SQL");
   if (!d.possible) d.sql = "";
   return d;

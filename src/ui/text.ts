@@ -113,6 +113,7 @@ const fr = {
   know: {
     title: "Ce que les vérifications savent des données",
     intro: "Le modèle reçoit le nom et la description des colonnes officielles. Il ne reçoit pas la liste des pièges ci-dessous : elle a été écrite pour ce projet, et seules les vérifications la lisent.",
+    cover: "Couverture\u00a0:",
     traps: "Pièges connus",
     column: "Colonne",
     about: "Contenu",
@@ -180,9 +181,10 @@ const en: typeof fr = {
     loading: (a, b) => `Downloading the data: ${megabytes(a)} of ${megabytes(b)} MB.`,
     engine: (a, b) => `Downloading the SQL engine: ${megabytes(a)} of ${megabytes(b)} MB.`,
     checking: "Calculation and checks.",
-    stored: (model, date) => `Query written by ${model} on ${day(date)} and stored. Calculation and checks done just now in your browser.`,
+    // The English answers were stored before the instructions of the model were completed (README, Results).
+    stored: (model, date) => `Query written by ${model} on ${day(date)} with its first instructions, and stored. Calculation and checks done just now in your browser.`,
     written: (model) => `Query written just now by ${model}. Calculation and checks done in your browser.`,
-    storedNo: (model, date) => `Answer by ${model}, stored on ${day(date)}. Nothing was calculated.`,
+    storedNo: (model, date) => `Answer by ${model} with its first instructions, stored on ${day(date)}. Nothing was calculated.`,
     writtenNo: (model) => `Answer by ${model}, just now. Nothing was calculated.`,
     withheld: (why) => `This result is not given as an answer, because ${why}.`,
     rows: "See what the query calculated",
@@ -229,6 +231,7 @@ const en: typeof fr = {
   know: {
     title: "What the checks know about the data",
     intro: "The model gets the names and descriptions of the official columns. It does not get the list of traps below: it was written for this project, and only the checks read it.",
+    cover: "Coverage:",
     traps: "Known traps",
     column: "Column",
     about: "Content",

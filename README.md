@@ -61,31 +61,37 @@ No interface framework. No request to another host at run time. The model never 
 
 ## Results, and how to get them again
 
-40 questions in French, written with their reference queries before the model was run. A question is right when its result is the result of the reference.
+40 questions in French, written with their reference queries before the model was run. A question is right when its result is the result of the reference. The table shows the run with the prompt in service.
 
 | Questions | Number | Right, model alone | Right, with checks |
 |---|---:|---:|---:|
-| Without a trap | 14 | 14 | 14 |
+| Without a trap | 14 | 13 | 14 |
 | That meet a trap | 20 | 1 | 17 |
-| Total with an answer | 34 | 15 | 31 |
+| Total with an answer | 34 | 14 | 31 |
 
 | What | Value | Command |
 |---|---|---|
 | The table above | from the stored raw answers, no model called | `pnpm run eval` |
 | Questions with no answer in the data | 5 of 6 refused by the model; for the last one the query finds nothing and the page says so | same |
-| Right queries that the checks broke | 0 of 15, with one needless caution | same |
-| Queries that do not run | 2 of 34, counted as wrong | same |
-| Traps written in the prompt instead | 4 of 20 alone, 13 of 20 with checks, 4 queries that do not run | same |
-| gpt-oss-20b on 10 of these questions, with checks | 8 right, 25.0 neurons per question | same |
-| Gemma 4 26B on the same 10, with checks | 10 right, 13.9 neurons per question | same |
+| Right queries that the checks broke | 0 of 14, with one needless caution | same |
+| Queries that do not run | 1 of 34, counted as wrong | same |
+| Wrong answers shown without any alert | 2 of 34 | same |
+| First prompt, same 34 questions | 15 right alone, 31 with checks, 2 queries that do not run, 1 wrong answer without alert | same |
+| First prompt with the traps written in it | 4 of 20 alone, 13 of 20 with checks, 4 queries that do not run (without the traps: 1, 17 and 2) | same |
+| First prompt, gpt-oss-20b on 10 of these questions, with checks | 8 right, 25.0 neurons per question | same |
+| First prompt, Gemma 4 26B on the same 10, with checks | 10 right, 13.9 neurons per question | same |
 | Size of the traps on the published files | 1.08 to 5.40 times too much | `pnpm traps` |
 | Independent check of the Paris numbers, in Python on the raw file | same three numbers | `python scripts/measure_trap.py data/raw/dvf_2025_75.csv` |
 
 **Read this table with care.** The questions, the reference queries and the checks have the same author and use the same definition of a right price. The table measures whether the checks bring the model back to that definition. It says nothing about other data. The structure and unit checks were written after the first scoring; on these 40 questions they change no result. Each question was asked once, at temperature 0. The model was chosen on 10 of the 40 questions.
 
-After the first scoring, one fault was corrected in the comparison: it took month `"01"` for a different value than month `1`. This moved the trap questions from 16 to 17 with checks, and the variant with a warning from 3 to 4 alone and from 11 to 12 with checks. Later, the guard was found to refuse a correct query with a correlated subquery. The fix moved that variant from 12 to 13 with checks and changed nothing in the table above.
+**A wrong refusal outside these questions.** On 22 December 2026 the live page refused "Combien d'accidents mortels dans le Nord en 2025 ?". The answer is 72. The prompt listed the 12 departments of the sales and did not say that the accident files cover every department. Now each table states its coverage, and the two department columns say how many codes they hold. A test compares this with the files. The 40 questions were then asked again, and the table above shows that second run. The question about the Nord was not added to the 40. The first answers are kept in `eval/raw/gemma-4-26b-a4b-it-prompt-1.jsonl`.
 
-The three questions still wrong with checks: two queries are badly written, so the page shows an error. In the third, "people killed in an accident with a bicycle", the model counts the cyclists (250) instead of everybody (254). Nothing is repeated, so no check sees it. The checks catch faults of the data, not a misread question.
+The new prompt is not better on the 40 questions. The total with checks is the same (31) and the model alone loses one (14 instead of 15). One badly written query became right. The truck question became wrong. The variant with the traps, gpt-oss-20b and the stored English answers were not run again: they date from the first prompt.
+
+After the first scoring, one fault was corrected in the comparison: it took month `"01"` for a different value than month `1`. This moved the trap questions from 16 to 17 with checks, and the variant with a warning from 3 to 4 alone and from 11 to 12 with checks. Later, the guard was found to refuse a correct query with a correlated subquery. The fix moved that variant from 12 to 13 with checks and changed nothing for the main prompt. These figures are from the first prompt.
+
+The three questions still wrong with checks: one query is badly written, so the page shows an error. In "people killed in an accident with a truck", the model counts the people in the truck and the pedestrians it hit (102) instead of everybody (416). In "people killed in an accident with a bicycle", it counts the people tied to the bicycle (250) instead of everybody (254). Nothing is repeated, so no check sees it. The checks catch faults of the data, not a misread question.
 
 ## Decisions
 
@@ -100,7 +106,7 @@ The three questions still wrong with checks: two queries are badly written, so t
 - Four known traps, two data sets, 12 departments, sales of 2024 and 2025, road accidents of 2025. Alsace and Moselle are not in DVF.
 - The price of a flat sold with a cellar or a parking space includes them.
 - The unit check knows one derived unit, the price per square metre.
-- "Killed in an accident with a truck", asked in English, made the model count the occupants of the truck only. No check sees that. The question is not among the suggested ones.
+- "Killed in an accident with a truck", asked in French or in English, makes the model leave out the people in the other vehicles. No check sees that. The question is not among the suggested ones.
 - The model sometimes writes a query that does not run. The page does not try again.
 - The model first planned (Qwen3 30B) was removed from Workers AI on 2026-11-20. The one in use may be removed too.
 - DuckDB-WASM 1.33.1-dev57.0 is the version that npm marks as latest, and it is a development build.

@@ -24,6 +24,7 @@ export const TABLES: Table[] = [
     name: "dvf",
     dataset: "dvf",
     row: { fr: "une ligne par local ou parcelle d'une vente", en: "one row per unit or plot of land in a sale" },
+    cover: { fr: "12 départements seulement", en: "12 departments only" },
     entity: null,
     dateColumn: "date_mutation",
     columns: [
@@ -40,7 +41,7 @@ export const TABLES: Table[] = [
       { name: "nom_commune", type: "VARCHAR", about: { fr: "commune, avec l'arrondissement pour Paris, Lyon et Marseille (ex. « Paris 11e Arrondissement »)", en: "municipality, with the district for Paris, Lyon and Marseille" } },
       { name: "ville", type: "VARCHAR", about: { fr: "commune sans l'arrondissement (ex. « Paris », « Lyon », « Marseille »)", en: "municipality without the district" } },
       { name: "code_postal", type: "VARCHAR", about: { fr: "code postal", en: "postal code" } },
-      { name: "code_departement", type: "VARCHAR", about: { fr: "département", en: "department" }, values: ["06", "13", "23", "31", "33", "34", "35", "38", "44", "59", "69", "75"], of: "vente" },
+      { name: "code_departement", type: "VARCHAR", about: { fr: "département de la vente, 12 dans ce fichier", en: "department of the sale, 12 in this file" }, values: ["06", "13", "23", "31", "33", "34", "35", "38", "44", "59", "69", "75"], of: "vente" },
       { name: "logements_vente", type: "INTEGER", about: { fr: "nombre d'appartements et de maisons de la vente, calculé à la construction des fichiers", en: "number of flats and houses in the sale, computed when the files are built" }, of: "vente", computed: true },
     ],
     traps: [
@@ -52,13 +53,14 @@ export const TABLES: Table[] = [
     name: "caracteristiques",
     dataset: "accidents",
     row: { fr: "une ligne par accident", en: "one row per accident" },
+    cover: { fr: "France entière, tous les départements de métropole et d'outre-mer", en: "the whole of France, every department, mainland and overseas" },
     entity: "accident",
     dateColumn: "date_accident",
     columns: [
       { name: "num_acc", type: "INTEGER", about: { fr: "numéro de l'accident", en: "accident number" }, of: "accident" },
       { name: "date_accident", type: "DATE", about: { fr: "date", en: "date" }, of: "accident" },
       { name: "heure", type: "INTEGER", about: { fr: "heure de la journée, 0 à 23", en: "hour of the day, 0 to 23" }, of: "accident" },
-      { name: "code_departement", type: "VARCHAR", about: { fr: "département (ex. « 75 », « 2A », « 971 »)", en: "department" }, of: "accident" },
+      { name: "code_departement", type: "VARCHAR", about: { fr: "département, tous ceux de métropole et d'outre-mer, 106 codes dans ce fichier (ex. « 59 » pour le Nord, « 2A », « 971 »)", en: "department, all of them, mainland and overseas, 106 codes in this file (e.g. “59” for the Nord, “2A”, “971”)" }, of: "accident" },
       { name: "en_agglomeration", type: "BOOLEAN", about: { fr: "vrai si l'accident a eu lieu en agglomération", en: "true inside a built-up area" }, of: "accident" },
       { name: "lumiere", type: "VARCHAR", about: { fr: "lumière", en: "light" }, values: ["Plein jour", "Crépuscule ou aube", "Nuit sans éclairage public", "Nuit avec éclairage public non allumé", "Nuit avec éclairage public allumé"], of: "accident" },
       { name: "meteo", type: "VARCHAR", about: { fr: "météo", en: "weather" }, values: ["Normale", "Pluie légère", "Pluie forte", "Neige ou grêle", "Brouillard ou fumée", "Vent fort ou tempête", "Temps éblouissant", "Temps couvert", "Autre"], of: "accident" },
@@ -69,6 +71,7 @@ export const TABLES: Table[] = [
     name: "lieux",
     dataset: "accidents",
     row: { fr: "une ligne par voie où l'accident a eu lieu", en: "one row per road on which the accident took place" },
+    cover: { fr: "mêmes accidents que caracteristiques, tous les départements", en: "same accidents as caracteristiques, every department" },
     entity: "lieu",
     columns: [
       { name: "num_acc", type: "INTEGER", about: { fr: "numéro de l'accident", en: "accident number" }, of: "accident" },
@@ -81,6 +84,7 @@ export const TABLES: Table[] = [
     name: "vehicules",
     dataset: "accidents",
     row: { fr: "une ligne par véhicule impliqué", en: "one row per vehicle involved" },
+    cover: { fr: "mêmes accidents que caracteristiques, tous les départements", en: "same accidents as caracteristiques, every department" },
     entity: "vehicule",
     columns: [
       { name: "id_vehicule", type: "INTEGER", about: { fr: "numéro du véhicule", en: "vehicle number" }, of: "vehicule" },
@@ -93,6 +97,7 @@ export const TABLES: Table[] = [
     name: "usagers",
     dataset: "accidents",
     row: { fr: "une ligne par personne impliquée", en: "one row per person involved" },
+    cover: { fr: "mêmes accidents que caracteristiques, tous les départements", en: "same accidents as caracteristiques, every department" },
     entity: "usager",
     columns: [
       { name: "id_usager", type: "INTEGER", about: { fr: "numéro de la personne", en: "person number" }, of: "usager" },
@@ -121,7 +126,6 @@ export function schemaForPrompt(): string {
   return TABLES.map((t) => {
     const cols = t.columns.filter((c) => !c.computed).map((c) => `  ${c.name} ${c.type} -- ${c.about.fr}${c.values ? ` : ${c.values.map((v) => `'${v}'`).join(", ")}` : ""}`);
     const p = PERIOD[t.dataset];
-    const cover = t.name === "dvf" ? `France, 12 départements seulement, du ${p.from} au ${p.to}` : t.name === "caracteristiques" ? `France entière, du ${p.from} au ${p.to}` : "";
-    return `${t.name} (${t.row.fr}${cover ? ` ; ${cover}` : ""})\n${cols.join("\n")}`;
+    return `${t.name} (${t.row.fr} ; ${t.cover.fr}, du ${p.from} au ${p.to})\n${cols.join("\n")}`;
   }).join("\n\n");
 }

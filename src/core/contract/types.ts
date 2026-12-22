@@ -42,6 +42,8 @@ export interface Table {
   dataset: "dvf" | "accidents";
   /** What one row is. */
   row: Text;
+  /** Which part of France the rows cover. The model reads it too: without it, it takes the 12 departments of the sales for the limit of every table. */
+  cover: Text;
   entity: EntityId | null;
   dateColumn?: string;
   columns: Column[];
