@@ -16,7 +16,7 @@ The general terms of DVF forbid using the data to re-identify people and forbid 
 ## Base des accidents corporels de la circulation routière, year 2025
 
 - Producer: Observatoire national interministériel de la sécurité routière (ONISR), ministère de l'Intérieur
-- Link: https://www.data.gouv.fr/datasets/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2024
+- Link: https://www.data.gouv.fr/datasets/53698f4ca3a729239d2036df/
 - Licence: Licence Ouverte 2.0
 - Files made from it: `public/data/caracteristiques.parquet`, `lieux.parquet`, `vehicules.parquet`, `usagers.parquet`
 
@@ -34,7 +34,7 @@ Apache Arrow JavaScript 17.0.0 is bundled with it, Apache License 2.0.
 
 ## Language model
 
-Gemma 4 26B A4B (Google) and gpt-oss-20b (OpenAI, Apache License 2.0) were called through Cloudflare Workers AI. No model weights are in this repository. The answers of the models used in the evaluation are stored in `eval/raw/`. Terms of Gemma: https://ai.google.dev/gemma/docs/gemma_4_license
+Gemma 4 26B A4B (Google, Apache License 2.0) and gpt-oss-20b (OpenAI, Apache License 2.0) were called through Cloudflare Workers AI. No model weights are in this repository. The answers of the models used in the evaluation are stored in `eval/raw/`. Licence of Gemma 4: https://ai.google.dev/gemma/docs/gemma_4_license
 
 ## Typefaces
 

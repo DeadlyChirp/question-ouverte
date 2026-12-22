@@ -1,11 +1,12 @@
 /** From a question to an answer with its checks. The model only writes the query; everything else happens here, in the browser. */
 import { examine, Forbidden, type Report, type Verdict } from "../core/checks/index.ts";
 import type { Draft } from "../core/model.ts";
+import { isSymbol, phrase } from "../core/phrase.ts";
 import { diff, pretty } from "../core/pretty.ts";
 import type { Row } from "../core/sql/ast.ts";
 import type { Duck, Progress } from "./engine.ts";
 import { $, dec, el, euro, lang, typo, whole } from "./lang.ts";
-import { sentence, t } from "./text.ts";
+import { modelName, sentence, t } from "./text.ts";
 
 export interface Stored {
   question: string;
@@ -16,9 +17,6 @@ export interface Stored {
 }
 /** Gives an engine with every table loaded. */
 export type Ready = (onEngine: Progress, onData: Progress) => Promise<Duck>;
-
-const LABEL: Record<string, string> = { "@cf/google/gemma-4-26b-a4b-it": "Gemma 4 26B", "@cf/openai/gpt-oss-20b": "gpt-oss 20B" };
-const modelName = (id: string): string => LABEL[id] ?? id;
 
 export class Ask {
   private readonly form = $<HTMLFormElement>("form");
@@ -143,12 +141,15 @@ function result(r: Report, d: Draft): (HTMLElement | string)[] {
     const now = figure(r.rows[0][names[0]], d.unite);
     const old = r.askedRows[0] && figure(Object.values(r.askedRows[0])[0], d.unite);
     if (r.repaired && old !== now) out.push(el("p.before", null, `${t.ask.without} `, el("s", null, old)));
-    out.push(el(`p.big${failed ? ".off" : ""}`, null, now));
-    if (d.phrase) out.push(el("p.phrase", null, d.phrase.includes("{valeur}") ? d.phrase.replace(/\{valeur\}(\s*(€|euros?|%|m²|ans|years))?/g, now) : d.phrase));
+    const bare = !d.unite.trim() || isSymbol(d.unite) ? now : figure(r.rows[0][names[0]], "");
+    out.push(el(`p.big${failed ? ".off" : ""}`, null, bare, bare === now ? "" : el("small", null, ` ${d.unite.trim()}`)));
+    const said = phrase(d.phrase, bare, d.unite);
+    if (said) out.push(el("p.phrase", null, said));
   } else {
-    if (d.phrase) out.push(el("p.phrase", null, d.phrase.replace(/\s*\{valeur\}\s*/g, " ")));
+    const said = phrase(d.phrase, null, "");
+    if (said) out.push(el("p.phrase", null, said));
     if (r.repaired) {
-      const first = (x: Row): string => Object.values(x).filter((_, i) => i < names.length).map((v) => (typeof v === "number" ? figure(v, names.length === 2 ? d.unite : "") : String(v))).join(", ");
+      const first = (x: Row): string => Object.values(x).filter((_, i) => i < names.length).map((v) => (typeof v === "number" ? figure(v, names.length === 2 ? d.unite : "") : String(v))).join(" : ");
       if (r.askedRows[0] && first(r.askedRows[0]) !== first(r.rows[0])) out.push(el("p.before", null, `${t.ask.withoutTable} `, el("s", null, first(r.askedRows[0]))));
     }
     out.push(table(r, names, d.unite));
@@ -172,7 +173,7 @@ function table(r: Report, names: string[], unit: string): HTMLElement {
   const head = [...names, ...(units ? [`${t.ask.count} (${r.unit === "vente" ? t.reveal.sales : r.unit})`] : [])];
   return el("div.scroll", { tabindex: "0", role: "region", "aria-label": t.ask.result },
     el("table", null,
-      el("thead", null, el("tr", null, ...head.map((k, i) => el(i < names.length && !numbers.includes(k) ? "th" : "th.n", { scope: "col" }, k.replaceAll("_", " "))))),
+      el("thead", null, el("tr", null, ...head.map((k, i) => el(i < names.length && !numbers.includes(k) ? "th" : "th.n", { scope: "col" }, k.replaceAll("_", " ").replace(/\bm2\b/g, "m²"))))),
       el("tbody", null, ...shown.map((x) => el("tr", null,
         ...names.map((k) => {
           const td = el(numbers.includes(k) ? "td.n" : "td", null, cell(k, x[k]));
@@ -196,22 +197,23 @@ function checks(list: Verdict[]): HTMLElement {
     el("ul", null, ...list.filter((v) => v.status !== "skip").map((v) =>
       el(`li.${v.status}`, null,
         el("p.verdict", null, el("b", null, t.status[v.status]), el("span", null, t.checkNames[v.id])),
-        el("div", null, el("p", null, sentence(v)), v.proof?.length ? proof(v.proof) : "",
+        el("div", null, el("p", null, sentence(v)), v.proof?.length ? proof(v.proof, v.facts.entity) : "",
           v.probe ? el("details", null, el("summary", null, t.ask.proof), el("pre.sql", null, pretty(v.probe))) : ""),
       ))),
   );
 }
-function proof(rows: Row[]): HTMLElement {
+function proof(rows: Row[], entity: unknown): HTMLElement {
+  const names = t.ask.proofTable(entity);
   const keys = ["fois", "unites", "lignes"] as const;
   return el("table.proof", null,
-    el("thead", null, el("tr", null, ...keys.map((k) => el("th.n", { scope: "col" }, t.ask.proofTable[k])))),
+    el("thead", null, el("tr", null, ...keys.map((k) => el("th.n", { scope: "col" }, names[k])))),
     el("tbody", null, ...rows.map((r) => el("tr", null, el("td.n", null, String(r.fois).replace("2-9", lang === "fr" ? "2 à 9" : "2 to 9").replace("10+", lang === "fr" ? `10 à ${whole(Number(r.maximum))}` : `10 to ${whole(Number(r.maximum))}`)), el("td.n", null, whole(Number(r.unites))), el("td.n", null, whole(Number(r.lignes)))))),
   );
 }
 
 function query(r: Report): HTMLElement {
   if (!r.repaired) return el("section.query", null, el("h4", null, t.ask.sql), el("pre.sql", null, pretty(r.asked)));
-  const pre = el("pre.sql.diff");
+  const pre = el("pre.sql.diff", { tabindex: "0" });
   for (const l of diff(pretty(r.asked), pretty(r.repaired))) pre.append(el(l.mark === "+" ? "ins" : l.mark === "-" ? "del" : "span", null), "");
   const lines = diff(pretty(r.asked), pretty(r.repaired));
   [...pre.children].forEach((x, i) => (x.textContent = `${lines[i].mark === "-" ? "−" : lines[i].mark} ${lines[i].text}\n`));

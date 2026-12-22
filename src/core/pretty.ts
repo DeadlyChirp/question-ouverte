@@ -3,11 +3,12 @@
 const BREAK = /^(FROM|WHERE|GROUP BY|ORDER BY|HAVING|LIMIT|INNER JOIN|LEFT JOIN|RIGHT JOIN|FULL JOIN|CROSS JOIN|JOIN|UNION ALL|UNION|QUALIFY)\b/;
 
 export function pretty(sql: string): string {
-  const text = unwrap(sql.trim());
+  // DuckDB writes IN (SELECT ...) as = ANY(SELECT ...).
+  const text = unwrap(sql.trim()).replace(/ = ANY\((?=\s*SELECT\b)/g, " IN (");
   let out = "";
   let depth = 0;
   /** For each open parenthesis: does it hold a subquery, and so an indented block? */
-  const stack: boolean[] = [];
+  const stack: number[] = [];
   let i = 0;
   let between = false;
   const line = (): void => {
@@ -24,27 +25,31 @@ export function pretty(sql: string): string {
     }
     if (c === "(") {
       const block = /^\(\s*(SELECT|WITH|FROM)\b/.test(text.slice(i));
-      stack.push(block);
+      // A subquery inside a condition starts from the indentation of that condition.
+      const step = block ? (/\n *AND\b[^\n]*$/.test(out) ? 2 : 1) : 0;
+      stack.push(step);
       out += "(";
       i++;
       if (block) {
-        depth++;
+        depth += step;
         line();
         while (text[i] === " ") i++;
       }
       continue;
     }
     if (c === ")") {
-      if (stack.pop()) {
+      const step = stack.pop() ?? 0;
+      if (step) {
         depth--;
         line();
+        depth -= step - 1;
       }
       out += ")";
       i++;
       continue;
     }
     const atWord = i === 0 || /[\s)]/.test(text[i - 1]);
-    const inCall = stack.length > 0 && !stack[stack.length - 1];
+    const inCall = stack.length > 0 && stack[stack.length - 1] === 0;
     if (atWord && !inCall) {
       const rest = text.slice(i);
       const m = BREAK.exec(rest);

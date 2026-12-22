@@ -86,7 +86,10 @@ export async function withUnits(ctx: Context): Promise<{ sql: string; key: strin
     if (!place) continue;
     if (entity !== "vente" && !from.some((p) => p.table?.entity === entity)) continue;
     const root = copy(ctx.root);
-    const count = (await parse(ctx.engine, `SELECT count(DISTINCT ${from.length > 1 ? `${place.alias}.` : ""}${key}) AS _n`)).select_list![0];
+    // Units without the measured value are not behind the figure.
+    const m = mainMeasure(ctx.root);
+    const filled = m?.node === node ? ` FILTER (WHERE ${await textOf(ctx, m.call.children![0])} IS NOT NULL)` : "";
+    const count = (await parse(ctx.engine, `SELECT count(DISTINCT ${from.length > 1 ? `${place.alias}.` : ""}${key})${filled} AS _n`)).select_list![0];
     root.select_list!.push(count);
     return { sql: await print(ctx.engine, root), key, entity };
   }

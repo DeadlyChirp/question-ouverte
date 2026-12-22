@@ -164,6 +164,11 @@ async function proofOf(ctx: Context, s: Suspect): Promise<Row[]> {
     const cond = name(s.call) === "count" ? undefined : name(s.call) === "count_if" ? arg : arg.case_checks![0].when_expr;
     if (cond) n.where_clause = n.where_clause ? await build(ctx.engine, "__a AND __b", { __a: n.where_clause, __b: cond }) : copy(cond);
   }
+  if (s.kind === "measure") {
+    // Same base as the probe: rows without the value are not in the average.
+    const filled = await build(ctx.engine, "__x IS NOT NULL", { __x: s.call.children![0] });
+    n.where_clause = n.where_clause ? await build(ctx.engine, "__a AND __b", { __a: n.where_clause, __b: filled }) : filled;
+  }
   n.select_list = [named(copy(s.key!), "k"), named(await build(ctx.engine, "count(*)", {}), "fois")];
   n.group_expressions = [copy(s.key!)];
   n.group_sets = [[0]];
@@ -237,15 +242,17 @@ export async function checkSharing(ctx: Context): Promise<{ verdict: Verdict; ba
   let shown: Verdict | undefined;
   for (const b of bases) {
     const n = alone(b, ctx.root);
-    const priced = (await parse(ctx.engine, "SELECT 1 FROM dvf WHERE valeur_fonciere IS NOT NULL")).where_clause!;
+    // Sales whose value enters the average: with a price per m², the surface must be known too.
+    const call = (b.select_list ?? []).flatMap(aggregatesIn).find((c) => !name(c).startsWith("count") && columnsIn(c).some((x) => x.column_names!.at(-1)!.toLowerCase() === "valeur_fonciere"));
+    const priced = call ? await build(ctx.engine, "__x IS NOT NULL", { __x: call.children![0] }) : (await parse(ctx.engine, "SELECT 1 FROM dvf WHERE valeur_fonciere IS NOT NULL")).where_clause!;
     n.where_clause = n.where_clause ? await build(ctx.engine, "__a AND __b", { __a: n.where_clause, __b: priced }) : priced;
-    n.select_list = (await parse(ctx.engine, "SELECT count(DISTINCT id_mutation) AS ventes, count(DISTINCT id_mutation) FILTER (WHERE logements_vente <> 1) AS blocs, max(logements_vente) AS maximum")).select_list;
+    n.select_list = (await parse(ctx.engine, "SELECT count(DISTINCT id_mutation) AS ventes, count(DISTINCT id_mutation) FILTER (WHERE logements_vente <> 1) AS blocs, max(logements_vente) AS maximum, min(logements_vente) AS minimum")).select_list;
     n.group_expressions = [];
     n.group_sets = [];
     n.aggregate_handling = "STANDARD_HANDLING";
     const probe = await print(ctx.engine, n);
     const [r] = await ctx.engine.run(probe);
-    const facts = { sales: Number(r.ventes), blocks: Number(r.blocs), max: Number(r.maximum ?? 0) };
+    const facts = { sales: Number(r.ventes), blocks: Number(r.blocs), max: Number(r.maximum ?? 0), min: Number(r.minimum ?? 0) };
     if (facts.blocks > 0) {
       if (!bad.length) shown = { id: "partage", status: "fail", facts, probe };
       bad.push(b);

@@ -4,6 +4,7 @@ import { handle, type Deps } from "../worker/api.ts";
 import { DAY_LIMIT, HOUR_LIMIT, Ledger, type Sql } from "../worker/ledger.ts";
 import { sameResult } from "../src/core/compare.ts";
 import { messages, read, Unreadable } from "../src/core/model.ts";
+import { phrase } from "../src/core/phrase.ts";
 import { diff, pretty } from "../src/core/pretty.ts";
 
 const memory = (): Sql => {
@@ -87,8 +88,23 @@ describe("SQL on screen", () => {
   it("keeps BETWEEN and text values whole", () => {
     expect(pretty("SELECT 1 FROM t WHERE d BETWEEN 1 AND 2 AND x = 'a AND b FROM c'")).toBe(["SELECT 1", "FROM t", "WHERE d BETWEEN 1 AND 2", "  AND x = 'a AND b FROM c'"].join("\n"));
   });
+  it("writes IN again and indents a subquery in a condition", () => {
+    expect(pretty("SELECT 1 FROM t WHERE ((a = 1) AND (b = ANY(SELECT b FROM u WHERE (c = 2))))")).toBe(["SELECT 1", "FROM t", "WHERE a = 1", "  AND b IN (", "    SELECT b", "    FROM u", "    WHERE c = 2", "  )"].join("\n"));
+  });
   it("marks what changed", () => {
     expect(diff("a\nb\nc", "a\nc\nd").map((x) => x.mark + x.text)).toEqual([" a", "-b", " c", "+d"]);
+  });
+});
+
+describe("the sentence of the model", () => {
+  it("takes the figure whatever the placeholder is called, and writes the unit once", () => {
+    expect(phrase("Le prix est de {prix_moyen} €.", "286 624 €", "€")).toBe("Le prix est de 286 624 €.");
+    expect(phrase("Il y a eu {valeur} personnes tuées.", "416", "personnes")).toBe("Il y a eu 416 personnes tuées.");
+    expect(phrase("On compte {valeur} à Lyon.", "12", "ventes")).toBe("On compte 12 ventes à Lyon.");
+  });
+  it("is dropped when a table is the answer and a placeholder is left", () => {
+    expect(phrase("Le prix est de {prix_m2} par ville.", null, "€/m²")).toBe("");
+    expect(phrase("Voici les cinq villes.", null, "")).toBe("Voici les cinq villes.");
   });
 });
 
@@ -100,6 +116,10 @@ describe("comparing results", () => {
     expect(sameResult([{ a: 39.73 }], [{ b: 39.7 }])).toBe(true);
     expect(sameResult([{ a: 263 }], [{ b: 266 }])).toBe(false);
     expect(sameResult([{ a: 15.2 }], [{ b: 0.152 }], true)).toBe(true);
+  });
+  it("reads the month 01 as 1", () => {
+    expect(sameResult([{ mois: 1, n: 7 }, { mois: 2, n: 5 }], [{ mois: "01", nb: 7 }, { mois: "02", nb: 5 }])).toBe(true);
+    expect(sameResult([{ mois: 1, n: 7 }], [{ mois: "02", nb: 7 }])).toBe(false);
   });
   it("wants the same number of rows", () => {
     expect(sameResult([{ a: 1 }], [{ a: 1 }, { a: 2 }])).toBe(false);

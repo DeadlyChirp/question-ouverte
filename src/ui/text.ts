@@ -1,7 +1,7 @@
 /** Every sentence of the page, in both languages. Figures always come in as arguments. */
 import { ENTITIES, columnOf, tableOf, type EntityId } from "../core/contract/index.ts";
 import type { Verdict } from "../core/checks/index.ts";
-import { day, dec, euro, lang, megabytes, millions, percent, typo, whole } from "./lang.ts";
+import { day, dec, euro, lang, megabytes, millions, percent, share, typo, whole } from "./lang.ts";
 
 interface Step { moyenne: number; n: number; somme: number }
 type Steps = { lines: Step; sales: Step; single: Step };
@@ -69,7 +69,7 @@ const fr = {
     assumption: "Hypothèse du modèle",
     checks: "Vérifications",
     proof: "Voir la requête de contrôle",
-    proofTable: { fois: "Lignes par unité", unites: "Unités", lignes: "Lignes", maximum: "Maximum" },
+    proofTable: (id: unknown) => ({ fois: `Lignes par ${one(id)}`, unites: many(id).replace(/^./, (c) => c.toUpperCase()), lignes: "Lignes" }),
     sql: "Requête exécutée",
     sqlFixed: "Requête corrigée",
     diff: "Les lignes marquées − viennent du modèle et ont été retirées, les lignes marquées + ont été ajoutées par la correction.",
@@ -177,7 +177,7 @@ const en: typeof fr = {
     assumption: "Assumption of the model",
     checks: "Checks",
     proof: "See the control query",
-    proofTable: { fois: "Rows per unit", unites: "Units", lignes: "Rows", maximum: "Maximum" },
+    proofTable: (id) => ({ fois: `Rows per ${one(id)}`, unites: many(id).replace(/^./, (c) => c.toUpperCase()), lignes: "Rows" }),
     sql: "Query that ran",
     sqlFixed: "Corrected query",
     diff: "Lines marked − came from the model and were removed, lines marked + were added by the correction.",
@@ -235,6 +235,9 @@ const deep = <T>(x: T): T => {
 };
 export const t = deep(lang === "fr" ? fr : en);
 
+const LABEL: Record<string, string> = { "@cf/google/gemma-4-26b-a4b-it": "Gemma 4 26B", "@cf/openai/gpt-oss-20b": "gpt-oss 20B" };
+export const modelName = (id: string): string => LABEL[id] ?? id;
+
 /** One sentence per verdict, built from its facts. */
 export function sentence(v: Verdict): string {
   const f = v.facts;
@@ -256,14 +259,14 @@ export function sentence(v: Verdict): string {
         return v.status === "ok"
           ? F ? "Chaque vente retenue porte sur un seul logement : son prix est bien le prix de ce logement." : "Each sale kept covers one single home: its price is the price of that home."
           : F
-            ? `${whole(num(f.blocks))} ventes sur ${whole(num(f.sales))} portent sur plusieurs logements, jusqu'à ${whole(num(f.max))}, ou sur aucun. Leur prix n'est pas celui d'un logement : elles sont retirées.`
-            : `${whole(num(f.blocks))} sales out of ${whole(num(f.sales))} cover several homes, up to ${whole(num(f.max))}, or none. Their price is not the price of a home: they are left out.`;
+            ? `${whole(num(f.blocks))} ventes sur ${whole(num(f.sales))} portent sur plusieurs logements, jusqu'à ${whole(num(f.max))}${f.min === 0 ? ", ou sur aucun" : ""}. Leur prix n'est pas celui d'un logement : elles sont retirées.`
+            : `${whole(num(f.blocks))} sales out of ${whole(num(f.sales))} cover several homes, up to ${whole(num(f.max))}${f.min === 0 ? ", or none" : ""}. Their price is not the price of a home: they are left out.`;
       case "perdues":
         if (f.cause === "join") return F ? `La jointure garde ${whole(num(f.rows) - num(f.lost))} ${many(f.entity)} sur ${whole(num(f.rows))}.` : `The join keeps ${whole(num(f.rows) - num(f.lost))} ${many(f.entity)} out of ${whole(num(f.rows))}.`;
         if (f.cause === "none") return F ? "La requête ne laisse tomber aucune ligne vide." : "The query drops no empty row.";
         return F
-          ? num(f.lost) ? `${whole(num(f.lost))} lignes sur ${whole(num(f.rows))} (${percent(num(f.lost) / num(f.rows), 1)}) n'ont pas la valeur demandée et sont ignorées.` : `Les ${whole(num(f.rows))} lignes lues ont toutes la valeur demandée.`
-          : num(f.lost) ? `${whole(num(f.lost))} rows out of ${whole(num(f.rows))} (${percent(num(f.lost) / num(f.rows), 1)}) lack the value asked for and are ignored.` : `All ${whole(num(f.rows))} rows read have the value asked for.`;
+          ? num(f.lost) ? `${whole(num(f.lost))} lignes sur ${whole(num(f.rows))} (${share(num(f.lost) / num(f.rows))}) n'ont pas la valeur demandée et sont ignorées.` : `Les ${whole(num(f.rows))} lignes lues ont toutes la valeur demandée.`
+          : num(f.lost) ? `${whole(num(f.lost))} rows out of ${whole(num(f.rows))} (${share(num(f.lost) / num(f.rows))}) lack the value asked for and are ignored.` : `All ${whole(num(f.rows))} rows read have the value asked for.`;
       case "taille":
         return num(f.few)
           ? F
@@ -273,8 +276,8 @@ export function sentence(v: Verdict): string {
             ? num(f.groups) === 1 ? `Le résultat repose sur ${whole(num(f.smallest))} ${many(f.entity)}.` : `Chaque résultat repose sur ${whole(num(f.smallest))} ${many(f.entity)} ou plus.`
             : num(f.groups) === 1 ? `The result rests on ${whole(num(f.smallest))} ${many(f.entity)}.` : `Each result rests on ${whole(num(f.smallest))} ${many(f.entity)} or more.`;
       case "extremes": {
-        const share = percent(num(f.share), num(f.share) < 0.1 ? 1 : 0);
-        const top = F ? `La valeur la plus grande pèse ${share} de la somme.` : `The largest value weighs ${share} of the sum.`;
+        const weight = percent(num(f.share), num(f.share) < 0.1 ? 1 : 0);
+        const top = F ? `La valeur la plus grande pèse ${weight} de la somme.` : `The largest value weighs ${weight} of the sum.`;
         if (f.mode === "sum") return top;
         const digits = Math.abs(num(f.median)) < 100 ? 1 : 0;
         return F ? `Moyenne ${dec(num(f.mean), digits)}, médiane ${dec(num(f.median), digits)}${v.status === "warn" ? " : quelques valeurs élevées tirent la moyenne." : "."} ${top}` : `Mean ${dec(num(f.mean), digits)}, median ${dec(num(f.median), digits)}${v.status === "warn" ? ": a few high values pull the mean." : "."} ${top}`;

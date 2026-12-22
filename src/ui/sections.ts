@@ -3,7 +3,7 @@ import { ENTITIES, TABLES } from "../core/contract/index.ts";
 import results from "../data/eval.json";
 import manifest from "../data/manifest.json";
 import { day, dec, el, lang, megabytes, percent, whole } from "./lang.ts";
-import { t } from "./text.ts";
+import { modelName, t } from "./text.ts";
 
 const F = lang === "fr";
 
@@ -47,8 +47,8 @@ export function evaluation(): HTMLElement[] {
   const line = (label: string, g: { n: number; alone: number; checked: number }): HTMLElement => el("tr", null, el("th", { scope: "row" }, label), el("td.n", null, whole(g.n)), el("td.n", null, whole(g.alone)), el("td.n", null, whole(g.checked)));
   return [
     el("p.lead", null, F
-      ? `${r.questions} questions écrites pour ce projet, avec une requête de référence, avant de lancer le modèle. Une réponse est juste quand son résultat est celui de la référence. Modèle : ${r.model.split("/").pop()}, le ${day(r.date)}.`
-      : `${r.questions} questions written for this project, each with a reference query, before the model was run. An answer is right when its result is the result of the reference. Model: ${r.model.split("/").pop()}, on ${day(r.date)}.`),
+      ? `${r.questions} questions écrites pour ce projet, avec une requête de référence, avant de lancer le modèle. Une réponse est juste quand son résultat est celui de la référence. Modèle : ${modelName(r.model)}, le ${day(r.date)}.`
+      : `${r.questions} questions written for this project, each with a reference query, before the model was run. An answer is right when its result is the result of the reference. Model: ${modelName(r.model)}, on ${day(r.date)}.`),
     el("div.scroll", { tabindex: "0", role: "region", "aria-label": t.evaluation.title },
       el("table.measure", null,
         el("thead", null, el("tr", null, el("th", { scope: "col" }, ""), el("th.n", { scope: "col" }, "Questions"), el("th.n", { scope: "col" }, F ? "Justes, modèle seul" : "Right, model alone"), el("th.n", { scope: "col" }, F ? "Justes, avec vérifications" : "Right, with checks"))),
