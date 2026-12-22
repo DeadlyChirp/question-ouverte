@@ -89,7 +89,7 @@ const fr = {
     no: "non",
   },
   cannot: "Ces données ne permettent pas de répondre.",
-  missing: "Il faudrait",
+  missing: "Absent des données\u00a0:",
   errors: {
     short: "Écrivez une question d'au moins quelques mots.",
     long: "La question est trop longue. Restez sous 300 caractères.",
@@ -205,7 +205,7 @@ const en: typeof fr = {
     no: "no",
   },
   cannot: "These data cannot answer the question.",
-  missing: "It would take",
+  missing: "Not in the data:",
   errors: {
     short: "Write a question of at least a few words.",
     long: "The question is too long. Stay under 300 characters.",
