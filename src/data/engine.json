@@ -1,0 +1,6 @@
+{
+  "version": "1.33.1-dev57.0",
+  "wasm": "/engine/duckdb-eh-1.33.1-dev57.0.wasm.gz",
+  "worker": "/engine/duckdb-worker-1.33.1-dev57.0.js",
+  "bytes": 8090177
+}

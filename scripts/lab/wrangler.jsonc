@@ -1,0 +1,9 @@
+{
+  // Local only, for the evaluation: gives scripts/ask-model.ts access to Workers AI. Never deployed.
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "question-ouverte-lab",
+  "main": "index.ts",
+  "account_id": "YOUR_CLOUDFLARE_ACCOUNT_ID",
+  "compatibility_date": "2026-12-01",
+  "ai": { "binding": "AI", "remote": true }
+}

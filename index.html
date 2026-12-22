@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Question ouverte : la requête est correcte, la réponse est fausse</title>
+    <meta name="description" content="Combien coûte un appartement à Paris ? Une requête SQL correcte, sur le fichier officiel, donne un nombre faux. Touchez-le pour voir pourquoi." />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#eef2f6" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content="Question ouverte" />
+    <meta property="og:description" content="La requête est correcte. La réponse est fausse." />
+    <meta property="og:type" content="website" />
+  </head>
+  <body>
+    <a class="skip" href="#ask" data-t="skip">Aller aux questions</a>
+    <header class="top">
+      <a class="mark" href="./">Question ouverte</a>
+      <a class="who" href="https://portfolio.longtang.workers.dev" rel="author">Thanh Long Tang</a>
+      <nav class="lang" aria-label="Langue">
+        <a href="?lang=fr" data-lang="fr" lang="fr" aria-label="Français">FR</a>
+        <a href="?lang=en" data-lang="en" lang="en" aria-label="English">EN</a>
+      </nav>
+    </header>
+    <main>
+      <section id="hero" aria-labelledby="question">
+        <canvas id="marks" aria-hidden="true"></canvas>
+        <h1 id="question">%question%</h1>
+        <button id="number" type="button"><span id="num" data-echo="%number%">%number%</span></button>
+        <div class="closed">
+          <p class="claim"><span data-t="claim">La requête est correcte. La réponse est fausse.</span> <strong data-t="touch">Touchez-la.</strong></p>
+          <div class="given">
+            <pre class="sql" id="first-sql">%sql%</pre>
+            <p class="note" data-t="sqlNote">Moyenne des ventes de 2025, fichier officiel des transactions immobilières (DVF).</p>
+          </div>
+        </div>
+        <div class="opened">
+          <p id="sum"></p>
+          <p id="caption" aria-live="polite"></p>
+        </div>
+        <div class="opened" id="field-wrap">
+          <div id="field"><p id="tag" hidden></p></div>
+          <div id="controls">
+            <p id="key"><i></i><span data-t="reveal.key"></span></p>
+            <input id="time" type="range" min="0" max="100" step="20" value="0" />
+            <div id="steps" role="group"><button type="button"></button><button type="button"></button><button type="button"></button></div>
+          </div>
+        </div>
+        <p id="live" class="note" role="status"></p>
+        <details id="queries" class="opened"><summary data-t="reveal.queries"></summary><div id="query-list"></div></details>
+      </section>
+
+      <section id="ask" aria-labelledby="ask-title">
+        <h2 id="ask-title" data-t="ask.title">Posez votre question</h2>
+        <p class="lead" data-t="ask.intro"></p>
+        <form id="form" novalidate>
+          <label for="q" data-t="ask.label"></label>
+          <div class="line">
+            <input id="q" name="q" type="text" autocomplete="off" maxlength="300" enterkeyhint="send" aria-describedby="form-error scope" />
+            <button class="go" type="submit" data-t="ask.button">Demander</button>
+          </div>
+          <p id="form-error" role="alert"></p>
+          <p id="scope" class="note" data-t="ask.scope"></p>
+        </form>
+        <p id="try" data-t="ask.try"></p>
+        <ul id="suggestions"></ul>
+        <article id="answer" aria-live="polite" aria-busy="false" hidden></article>
+      </section>
+
+      <section id="measured" aria-labelledby="measured-title">
+        <h2 id="measured-title" data-t="evaluation.title"></h2>
+        <div id="evaluation"></div>
+      </section>
+
+      <section id="know" aria-labelledby="know-title">
+        <h2 id="know-title" data-t="know.title"></h2>
+        <p class="lead" data-t="know.intro"></p>
+        <div id="contract"></div>
+      </section>
+
+      <section id="data" aria-labelledby="data-title">
+        <h2 id="data-title" data-t="data.title"></h2>
+        <div id="sources"></div>
+      </section>
+    </main>
+    <footer><p id="foot"></p></footer>
+    <script type="module" src="/src/ui/main.ts"></script>
+  </body>
+</html>

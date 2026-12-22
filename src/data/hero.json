@@ -1,0 +1,31 @@
+{
+  "calculeLe": "2026-12-22",
+  "requete": "SELECT avg(valeur_fonciere)\nFROM dvf\nWHERE ville = 'Paris'\n  AND type_local = 'Appartement'\n  AND year(date_mutation) = 2025",
+  "etapes": [
+    {
+      "id": "lignes",
+      "sql": "SELECT avg(valeur_fonciere) AS moyenne, count(valeur_fonciere) AS n, sum(valeur_fonciere) AS somme\nFROM dvf\nWHERE ville = 'Paris'\n  AND type_local = 'Appartement'\n  AND year(date_mutation) = 2025",
+      "moyenne": 3088276.8016911936,
+      "n": 37033,
+      "somme": 114368154797.02997
+    },
+    {
+      "id": "ventes",
+      "sql": "SELECT avg(valeur_fonciere) AS moyenne, count(valeur_fonciere) AS n, sum(valeur_fonciere) AS somme\nFROM (\n  SELECT DISTINCT ON (id_mutation) *\n  FROM dvf\n  WHERE ville = 'Paris'\n    AND type_local = 'Appartement'\n    AND year(date_mutation) = 2025\n)",
+      "moyenne": 692667.8734241739,
+      "n": 31447,
+      "somme": 21782326615.569996
+    },
+    {
+      "id": "seuls",
+      "sql": "SELECT avg(valeur_fonciere) AS moyenne, count(valeur_fonciere) AS n, sum(valeur_fonciere) AS somme\nFROM (\n  SELECT DISTINCT ON (id_mutation) *\n  FROM dvf\n  WHERE ville = 'Paris'\n    AND type_local = 'Appartement'\n    AND year(date_mutation) = 2025\n    AND logements_vente = 1\n)",
+      "moyenne": 571580.5571709162,
+      "n": 29886,
+      "somme": 17082256531.610003
+    }
+  ],
+  "exemple": {
+    "prix": 68500000,
+    "lignes": 158
+  }
+}

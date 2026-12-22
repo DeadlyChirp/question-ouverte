@@ -1,0 +1,308 @@
+{
+  "construitLe": "2026-12-22",
+  "licence": "Licence Ouverte 2.0",
+  "dvf": {
+    "titre": "Demandes de valeurs foncières géolocalisées (Etalab, d'après la DGFiP)",
+    "page": "https://www.data.gouv.fr/datasets/demandes-de-valeurs-foncieres-geolocalisees",
+    "du": "2024-01-01",
+    "au": "2025-12-31",
+    "ventes": 651399,
+    "lignes": 1633280,
+    "natures": [
+      {
+        "nature": "Vente",
+        "lignes": 1633280
+      },
+      {
+        "nature": "Vente en l'état futur d'achèvement",
+        "lignes": 105329
+      },
+      {
+        "nature": "Echange",
+        "lignes": 15894
+      },
+      {
+        "nature": "Vente terrain à bâtir",
+        "lignes": 4112
+      },
+      {
+        "nature": "Adjudication",
+        "lignes": 3542
+      },
+      {
+        "nature": "Expropriation",
+        "lignes": 479
+      }
+    ],
+    "departements": [
+      {
+        "code": "75",
+        "nom": "Paris"
+      },
+      {
+        "code": "13",
+        "nom": "Bouches-du-Rhône"
+      },
+      {
+        "code": "69",
+        "nom": "Rhône"
+      },
+      {
+        "code": "31",
+        "nom": "Haute-Garonne"
+      },
+      {
+        "code": "06",
+        "nom": "Alpes-Maritimes"
+      },
+      {
+        "code": "44",
+        "nom": "Loire-Atlantique"
+      },
+      {
+        "code": "34",
+        "nom": "Hérault"
+      },
+      {
+        "code": "33",
+        "nom": "Gironde"
+      },
+      {
+        "code": "59",
+        "nom": "Nord"
+      },
+      {
+        "code": "35",
+        "nom": "Ille-et-Vilaine"
+      },
+      {
+        "code": "38",
+        "nom": "Isère"
+      },
+      {
+        "code": "23",
+        "nom": "Creuse"
+      }
+    ],
+    "sources": [
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2024/departements/75.csv.gz",
+        "sha256": "e909ea2eb803ae4b1260c991879e40b273764a8582edb47fb1b70202c36cbc55"
+      },
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2024/departements/13.csv.gz",
+        "sha256": "f63c4f7d7f73ed4ed366256a5ba935d2a5fbb7a0e60459fa4f9e1bed38238828"
+      },
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2024/departements/69.csv.gz",
+        "sha256": "3d8873a4c67335b0c0ad625594f411b8fe68a144fd1815da23eba0a0840d632e"
+      },
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2024/departements/31.csv.gz",
+        "sha256": "ba882fc97c709d47a1237ed880f71814b53086dbd1898509eeb05c7e0bfdeba0"
+      },
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2024/departements/06.csv.gz",
+        "sha256": "531cff97a02ed5a80b6c0b5233ad5e0c394a7537b6854c91f0471fbc7a0d31f7"
+      },
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2024/departements/44.csv.gz",
+        "sha256": "fee31044065bbfccc70879444306b18f606975e0a0673ff1e09654d7ac91e059"
+      },
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2024/departements/34.csv.gz",
+        "sha256": "f32a2b28eae2518eba19ca5768305b42bac55ea700dedd275cd5ec008261ab92"
+      },
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2024/departements/33.csv.gz",
+        "sha256": "e966fb5cea35881abd9511ff3a51bdc364a0bb468f0b72618734b0a14893652c"
+      },
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2024/departements/59.csv.gz",
+        "sha256": "efcae3011817abce7622bc0ae27bf63690dc060833fda0939b9827d9ff771357"
+      },
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2024/departements/35.csv.gz",
+        "sha256": "6490cd2e3f71d3492fda9ca326255175cc75ccfd9965dc49216b1da09a30fc5b"
+      },
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2024/departements/38.csv.gz",
+        "sha256": "f336b9a8c54b6ccfb0a993ea94cbb02aa3977abd6f1abccf1d2e1fe25f75ed3b"
+      },
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2024/departements/23.csv.gz",
+        "sha256": "39f2af2dd16d9da18d74f56706a237f5282bf7f96725f9a14708e21ec0a25efd"
+      },
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/75.csv.gz",
+        "sha256": "b8110139f4f2c1c83fce33e6a5a7d7f17ab95ffccbc255292edc08f6781a8e51"
+      },
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/13.csv.gz",
+        "sha256": "0264df880534d34d7d10cbfebe6029c5e2ad2f2d9aad165721146cc95efae704"
+      },
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/69.csv.gz",
+        "sha256": "2120cc63131f9e7eb9c4cd95f8e4225a058dd62313ce7633b06fa68f7eadbc63"
+      },
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/31.csv.gz",
+        "sha256": "8da73df467384c35cd9d1146cc526fb678784be708aeb1138287ea3c4c117003"
+      },
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/06.csv.gz",
+        "sha256": "4bd72468e8ca00ff99e5774730faf2cc9339c94a19b8c6db8cb95255370d07f0"
+      },
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/44.csv.gz",
+        "sha256": "83bf2a5a2640fa9b23867d9a0937a22a864c04fbe8fbc9f35d7c82f23f30a0ae"
+      },
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/34.csv.gz",
+        "sha256": "45745325d534e6d39cb9b22c0b0912e5c660bb52f5bfe1cf1c09519c12493bfd"
+      },
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/33.csv.gz",
+        "sha256": "e1a50b26105c60225ba66b7d49eba939ee5d67e25903f2dee29959230f658661"
+      },
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/59.csv.gz",
+        "sha256": "aa01d0f06392f0aaa45247489f57e3866a1b419041c3288180674236d72a2093"
+      },
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/35.csv.gz",
+        "sha256": "83f194c9d23b5a10c5ba6784381a99d5912d97063ec26bdf71d88caaedb4f624"
+      },
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/38.csv.gz",
+        "sha256": "4f878c1d8b1ffcc89ceafec3370959af5c7153726313396214938aef01a22a5e"
+      },
+      {
+        "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/23.csv.gz",
+        "sha256": "be658559f17f3ec6e1a2416af460be08c9f8d6957082616d09df01d5083b9328"
+      }
+    ]
+  },
+  "accidents": {
+    "titre": "Bases de données annuelles des accidents corporels de la circulation routière (ministère de l'Intérieur, ONISR)",
+    "page": "https://www.data.gouv.fr/datasets/53698f4ca3a729239d2036df/",
+    "annee": 2025,
+    "sources": [
+      {
+        "url": "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2025/20261030-141517/caract-2025.csv",
+        "sha256": "2e2451b411ba40d05ff1cd455b63619b54f7356b7e8b543af97a004b7f3dcdf7"
+      },
+      {
+        "url": "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2025/20261030-141502/lieux-2025.csv",
+        "sha256": "808f50ea1f2b6f877d9c4b500552855cb3f1e0da24bc83d1a7241187bf851fce"
+      },
+      {
+        "url": "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2025/20261201-160555/vehicules-2025.csv",
+        "sha256": "aaad8138be57bd9c54631ac775f5af41b233941ccc87eaee69dc2a2f55162c19"
+      },
+      {
+        "url": "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2025/20261030-141441/usagers-2025.csv",
+        "sha256": "91dc51b6dc5b0fd99b70776f2b77b627bd41a896584720923fcbe198d526e121"
+      }
+    ]
+  },
+  "fichiers": [
+    {
+      "table": "dvf",
+      "file": "dvf-75.parquet",
+      "rows": 157045,
+      "bytes": 691942
+    },
+    {
+      "table": "dvf",
+      "file": "dvf-13.parquet",
+      "rows": 150026,
+      "bytes": 882542
+    },
+    {
+      "table": "dvf",
+      "file": "dvf-69.parquet",
+      "rows": 148512,
+      "bytes": 864205
+    },
+    {
+      "table": "dvf",
+      "file": "dvf-31.parquet",
+      "rows": 126703,
+      "bytes": 799501
+    },
+    {
+      "table": "dvf",
+      "file": "dvf-06.parquet",
+      "rows": 151346,
+      "bytes": 735710
+    },
+    {
+      "table": "dvf",
+      "file": "dvf-44.parquet",
+      "rows": 143557,
+      "bytes": 875241
+    },
+    {
+      "table": "dvf",
+      "file": "dvf-34.parquet",
+      "rows": 126855,
+      "bytes": 837158
+    },
+    {
+      "table": "dvf",
+      "file": "dvf-33.parquet",
+      "rows": 182273,
+      "bytes": 1088726
+    },
+    {
+      "table": "dvf",
+      "file": "dvf-59.parquet",
+      "rows": 188683,
+      "bytes": 1278279
+    },
+    {
+      "table": "dvf",
+      "file": "dvf-35.parquet",
+      "rows": 107008,
+      "bytes": 714272
+    },
+    {
+      "table": "dvf",
+      "file": "dvf-38.parquet",
+      "rows": 110446,
+      "bytes": 740454
+    },
+    {
+      "table": "dvf",
+      "file": "dvf-23.parquet",
+      "rows": 40826,
+      "bytes": 210370
+    },
+    {
+      "table": "caracteristiques",
+      "file": "caracteristiques.parquet",
+      "rows": 55093,
+      "bytes": 171778
+    },
+    {
+      "table": "lieux",
+      "file": "lieux.parquet",
+      "rows": 71116,
+      "bytes": 55751
+    },
+    {
+      "table": "vehicules",
+      "file": "vehicules.parquet",
+      "rows": 93865,
+      "bytes": 96569
+    },
+    {
+      "table": "usagers",
+      "file": "usagers.parquet",
+      "rows": 126376,
+      "bytes": 359526
+    }
+  ],
+  "octets": 10402024
+}

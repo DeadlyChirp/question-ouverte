@@ -1,0 +1,117 @@
+/**
+ * Scores the stored answers of the models. Calls no model.
+ * Usage: node scripts/eval.ts [--write]   (--write updates src/data/eval.json and src/data/stored.json)
+ */
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { examine } from "../src/core/checks/index.ts";
+import { sameResult } from "../src/core/compare.ts";
+import { read, type Draft } from "../src/core/model.ts";
+import type { Row } from "../src/core/sql/ast.ts";
+import { MODEL } from "../worker/api.ts";
+import { openPublished } from "../tests/engine.ts";
+
+interface Question { id: string; kind: "piege" | "simple" | "impossible"; question: string; reference: string | null; unit?: string }
+interface Raw { id: string; model: string; date: string; ms: number; input: number; output: number; neurons: number; text: string }
+const lines = <T>(path: string): T[] => (existsSync(path) ? readFileSync(path, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as T) : []);
+
+const questions = lines<Question>("eval/questions.jsonl");
+const engine = await openPublished();
+const truth = new Map<string, Row[]>();
+for (const q of questions) if (q.reference) truth.set(q.id, await engine.run(q.reference));
+
+interface Score { id: string; kind: string; alone: boolean; checked: boolean; refused: boolean; stopped: boolean; note: string }
+
+async function score(file: string): Promise<Score[]> {
+  const raw = new Map(lines<Raw>(file).map((r) => [r.id, r]));
+  const out: Score[] = [];
+  for (const q of questions) {
+    const r = raw.get(q.id);
+    if (!r) continue;
+    const s: Score = { id: q.id, kind: q.kind, alone: false, checked: false, refused: false, stopped: false, note: "" };
+    out.push(s);
+    let d: Draft;
+    try {
+      d = read(r.text);
+    } catch (e) {
+      s.note = `unreadable: ${(e as Error).message}`;
+      continue;
+    }
+    if (!d.possible) {
+      s.refused = true;
+      s.alone = s.checked = q.kind === "impossible";
+      s.note = d.manque;
+      continue;
+    }
+    const percent = q.unit === "%";
+    try {
+      const plain = await engine.run(d.sql.replace(/;\s*$/, ""));
+      if (q.reference) s.alone = sameResult(truth.get(q.id)!, plain, percent);
+    } catch (e) {
+      s.note = `sql: ${(e as Error).message.split("\n")[0].slice(0, 120)}`;
+    }
+    try {
+      const report = await examine(engine, d.sql, q.question);
+      const rows = report.rows.map((x) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== "_n")));
+      if (q.reference) s.checked = sameResult(truth.get(q.id)!, rows, percent);
+      // An impossible question is handled when a check stops it: wrong period, or nothing found.
+      const period = report.verdicts.find((v) => v.id === "periode")!.status === "fail";
+      const empty = !rows.length || Object.values(rows[0]).every((v) => v === null);
+      s.stopped = period || empty;
+      if (q.kind === "impossible") s.checked = s.stopped;
+      s.note ||= `${report.verdicts.filter((v) => !["ok", "skip"].includes(v.status)).map((v) => `${v.id}:${v.status}`).join(" ")} | got ${JSON.stringify(Object.values(rows[0] ?? {})).slice(0, 60)} want ${JSON.stringify(Object.values(truth.get(q.id)?.[0] ?? {})).slice(0, 60)}`;
+    } catch (e) {
+      s.stopped = true;
+      if (q.kind === "impossible") s.checked = true;
+      s.note = `stopped: ${(e as Error).message.split("\n")[0].slice(0, 140)}`;
+    }
+  }
+  return out;
+}
+
+const count = (s: Score[], f: (x: Score) => boolean): number => s.filter(f).length;
+const name = MODEL.split("/").pop()!;
+const all: Record<string, Score[]> = {};
+for (const f of [name, "gpt-oss-20b", `${name}-warned`]) {
+  const s = await score(`eval/raw/${f}.jsonl`);
+  if (!s.length) continue;
+  all[f] = s;
+  console.log(`\n== ${f}`);
+  console.table(s.map((x) => ({ id: x.id, kind: x.kind, alone: x.alone, checked: x.checked, refused: x.refused, note: x.note.slice(0, 150) })));
+  for (const k of ["piege", "simple", "impossible"]) console.log(k, `alone ${count(s, (x) => x.kind === k && x.alone)}, with checks ${count(s, (x) => x.kind === k && x.checked)}, of ${count(s, (x) => x.kind === k)}`);
+  const raw = lines<Raw>(`eval/raw/${f}.jsonl`);
+  console.log("neurons per question", (raw.reduce((a, r) => a + r.neurons, 0) / raw.length).toFixed(1), "median ms", raw.map((r) => r.ms).sort((a, b) => a - b)[Math.floor(raw.length / 2)]);
+}
+
+const main = all[name];
+if (main && process.argv.includes("--write")) {
+  const answerable = main.filter((x) => x.kind !== "impossible");
+  const group = (id: string) => ({ id, n: count(main, (x) => x.kind === id), alone: count(main, (x) => x.kind === id && x.alone), checked: count(main, (x) => x.kind === id && x.checked) });
+  const right = answerable.filter((x) => x.alone);
+  const warned = all[`${name}-warned`]?.filter((x) => x.kind === "piege");
+  const impossible = main.filter((x) => x.kind === "impossible");
+  const raw = lines<Raw>(`eval/raw/${name}.jsonl`);
+  writeFileSync("src/data/eval.json", JSON.stringify({
+    model: MODEL,
+    date: raw[0].date,
+    questions: main.length,
+    answerable: answerable.length,
+    groups: [group("simple"), group("piege")],
+    refused: { asked: impossible.length, right: count(impossible, (x) => x.alone), checked: count(impossible, (x) => x.checked) },
+    wrongRefusals: count(answerable, (x) => x.refused),
+    falseAlarms: { correct: right.length, changed: count(right, (x) => !x.checked), warned: 0 },
+    warned: warned?.length ? { model: MODEL, n: warned.length, alone: count(warned, (x) => x.alone), checked: count(warned, (x) => x.checked) } : null,
+  }, null, 2) + "\n");
+  // The six questions offered on the page keep the answer the model gave here.
+  const byId = new Map(raw.map((r) => [r.id, r]));
+  const fr = ["prix-lyon", "ventes-marseille", "tues-poids-lourd", "m2-villes", "age-pietons", "loyer"];
+  const english = lines<{ id: string; question: string }>("eval/suggested-en.jsonl");
+  const stored = [
+    ...fr.map((id) => ({ id, lang: "fr", question: questions.find((q) => q.id === id)!.question })),
+    ...english.map((q) => ({ id: q.id, lang: "en", question: q.question })),
+  ].flatMap((q) => {
+    const r = byId.get(q.id);
+    return r ? [{ question: q.question, lang: q.lang, model: MODEL, date: r.date, draft: read(r.text) }] : [];
+  });
+  writeFileSync("src/data/stored.json", JSON.stringify(stored, null, 2) + "\n");
+  console.log("written", stored.length, "stored answers");
+}

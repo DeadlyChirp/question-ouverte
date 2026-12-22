@@ -1,0 +1,12 @@
+{
+  // Static files, plus one Worker for /api/*. Workers AI free allocation only, with a hard stop kept in a Durable Object.
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "question-ouverte",
+  "main": "worker/index.ts",
+  "account_id": "YOUR_CLOUDFLARE_ACCOUNT_ID",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "ai": { "binding": "AI", "remote": true },
+  "durable_objects": { "bindings": [{ "name": "BUDGET", "class_name": "Budget" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Budget"] }]
+}

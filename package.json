@@ -1,0 +1,36 @@
+{
+  "name": "question-ouverte",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Ask French open data in plain language and see the SQL, the result and the checks that catch a correct query giving a false answer.",
+  "scripts": {
+    "dev": "vite --port 5184 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --pool=forks --max-workers=1",
+    "build": "node scripts/prepare-engine.mjs && tsc --noEmit && vite build",
+    "preview": "vite preview --port 5184 --strictPort",
+    "e2e": "playwright test",
+    "worker:dev": "wrangler dev --port 5184",
+    "data:fetch": "node scripts/fetch-data.mjs",
+    "data:build": "node scripts/build-data.mjs",
+    "engine": "node scripts/prepare-engine.mjs",
+    "traps": "node scripts/measure-traps.mjs",
+    "eval": "node scripts/eval.ts"
+  },
+  "packageManager": "pnpm@12.14.0",
+  "devDependencies": {
+    "@duckdb/duckdb-wasm": "1.33.1-dev57.0",
+    "@duckdb/node-api": "2.0.1-r.2",
+    "@fontsource-variable/antonio": "^5.2.0",
+    "@fontsource-variable/schibsted-grotesk": "^5.2.0",
+    "@fontsource/ibm-plex-mono": "^5.2.0",
+    "@playwright/test": "1.66.1",
+    "@types/node": "^26.6.12",
+    "apache-arrow": "^17.0.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

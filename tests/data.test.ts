@@ -1,0 +1,64 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { gunzipSync } from "node:zlib";
+import { readFileSync } from "node:fs";
+import { PERIOD, TABLES } from "../src/core/contract/index.ts";
+import { buildMarks, Ledger, readSales } from "../src/core/field.ts";
+import hero from "../src/data/hero.json" with { type: "json" };
+import { openPublished, type NodeEngine } from "./engine.ts";
+
+/** The published files themselves, with the engine of the page. */
+let e: NodeEngine;
+beforeAll(async () => {
+  e = await openPublished();
+});
+
+describe("the reveal", () => {
+  it("shows the numbers that DuckDB finds in the published file", async () => {
+    const bytes = gunzipSync(readFileSync("public/data/hero.bin.gz"));
+    const sales = readSales(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
+    const ledger = new Ledger(sales, buildMarks(sales));
+    const marks = [ledger.at(0, 0), ledger.at(1, 0), ledger.at(1, 1)];
+    for (const [i, step] of hero.etapes.entries()) {
+      const [live] = await e.run(step.sql);
+      expect(Number(live.moyenne)).toBeCloseTo(step.moyenne, 4);
+      expect(marks[i].mean).toBeCloseTo(step.moyenne, 3);
+      expect([Number(live.n), marks[i].n]).toEqual([step.n, step.n]);
+    }
+    expect(hero.etapes.map((s) => Math.round(s.moyenne))).toEqual([3_088_277, 692_668, 571_581]);
+  });
+  it("adds up as displayed: rounded sum divided by lines gives the rounded average", () => {
+    for (const s of hero.etapes) expect(Math.round(Math.round(s.somme) / s.n)).toBe(Math.round(s.moyenne));
+  });
+});
+
+describe("the contract tells the truth about the files", () => {
+  it("names every column, and no other", async () => {
+    for (const t of TABLES) {
+      const cols = (await e.run(`DESCRIBE SELECT * FROM ${t.name}`)).map((r) => [r.column_name, r.column_type]);
+      expect(cols).toEqual(t.columns.map((c) => [c.name, c.type]));
+    }
+  });
+  it("lists the values that exist", async () => {
+    for (const t of TABLES)
+      for (const c of t.columns.filter((x) => x.values)) {
+        const found = (await e.run(`SELECT DISTINCT ${c.name} AS v FROM ${t.name} WHERE ${c.name} IS NOT NULL`)).map((r) => String(r.v));
+        expect(found.filter((v) => !c.values!.includes(v))).toEqual([]);
+      }
+  });
+  it("covers the period it says", async () => {
+    const [d] = await e.run("SELECT min(date_mutation)::VARCHAR AS a, max(date_mutation)::VARCHAR AS b FROM dvf");
+    expect([d.a, d.b]).toEqual([PERIOD.dvf.from, PERIOD.dvf.to]);
+    const [x] = await e.run("SELECT min(date_accident)::VARCHAR AS a, max(date_accident)::VARCHAR AS b FROM caracteristiques");
+    expect([x.a, x.b]).toEqual([PERIOD.accidents.from, PERIOD.accidents.to]);
+  });
+  it("repeats the price on every row of a sale, without exception", async () => {
+    const [r] = await e.run("SELECT count(*) AS n FROM (SELECT id_mutation FROM dvf GROUP BY 1 HAVING count(DISTINCT valeur_fonciere) > 1)");
+    expect(r.n).toBe(0);
+  });
+  it("has one row per accident, per vehicle and per person, and several per road", async () => {
+    const [r] = await e.run(`SELECT (SELECT count(*) - count(DISTINCT num_acc) FROM caracteristiques) AS a, (SELECT count(*) - count(DISTINCT id_vehicule) FROM vehicules) AS v,
+      (SELECT count(*) - count(DISTINCT id_usager) FROM usagers) AS u, (SELECT count(*) - count(DISTINCT num_acc) FROM lieux) AS l`);
+    expect([r.a, r.v, r.u]).toEqual([0, 0, 0]);
+    expect(Number(r.l)).toBeGreaterThan(0);
+  });
+});
